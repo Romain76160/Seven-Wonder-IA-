@@ -4,14 +4,16 @@ root=Path(__file__).parent
 assets=root/'sw-ui/src/jsMain/resources/images'
 html=(root/'jeu.html').read_text()
 def uri(p):
-    return 'data:image/'+('png' if p.suffix=='.png' else 'jpeg')+';base64,'+base64.b64encode(p.read_bytes()).decode()
+    return 'data:image/'+{'.webp':'webp','.png':'png'}.get(p.suffix,'jpeg')+';base64,'+base64.b64encode(p.read_bytes()).decode()
 images={p.stem:uri(p) for p in (assets/'cards').glob('*.png')}
 for kind in ('cards','boards'):
-    for suffix in ('.png','.jpg','.jpeg'):
+    for suffix in ('.webp','.png','.jpg','.jpeg'):
         sheet=root/'edition2020'/(kind+suffix)
         if sheet.is_file():
             images['atlas-'+kind]=uri(sheet)
             break
+for name in ('leaders','edifice_cards','edifice_cards_back'):
+    images[name]=uri(root/'extensions'/(name+'.webp'))
 for token in (assets/'tokens').rglob('*.png'):
     images['token/'+str(token.relative_to(assets/'tokens'))]=uri(token)
 html=html.replace("path+'tokens/'+file+'.png'", "images['token/'+file+'.png']")

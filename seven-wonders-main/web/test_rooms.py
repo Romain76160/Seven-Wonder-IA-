@@ -95,3 +95,27 @@ class Salon(unittest.TestCase):
                     for i in range(2):
                         self.call(i, "move", turn=turn, k=0, a=2)
                 self.assertEqual(self.call(0, "rematch")["edition"], edition)
+
+    def test_extensions_together(self):
+        for bad in (-1, 4, True, "3"):
+            self.call(0, "create", 400, size=7, mask=bad)
+        self.code = self.call(0, "create", size=7, mask=3)["code"]
+        self.assertEqual(self.call(1, "join", mask=0)["mask"], 3)
+        self.call(1, "ready")
+        self.call(0, "start")
+        for i in range(2):
+            self.call(i, "face", b=False)
+        for step in ("draft1", "draft2", "draft3", "hire"):
+            a, b = [self.call(i, "poll") for i in range(2)]
+            self.assertEqual(a["extensions"]["step"], step)
+            self.assertEqual(len(a["extensions"]["projects"]), 3)
+            self.assertEqual(len(a["extensions"]["reserve"]), 1)
+            self.assertNotIn("spare", a["extensions"])
+            self.assertFalse({x["id"] for x in a["hand"]} & {x["id"] for x in b["hand"]})
+            self.call(0, "move", 409, turn=0, step="stale", k=0, a=0)
+            for i in range(2):
+                result = self.call(i, "move", turn=0, step=step, k=0, a=0)
+        self.assertEqual(result["extensions"]["step"], "")
+        self.assertEqual(len(result["hand"]), 7)
+        self.assertEqual(len(result["players"][0]["leaders"]), 1)
+        self.assertEqual(len(result["extensions"]["reserve"][0]), 3)

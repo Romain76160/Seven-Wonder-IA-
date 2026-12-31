@@ -527,6 +527,29 @@ body:has(.felt) footer{padding-right:70px}
 @media(prefers-reduced-motion:no-preference){.buried img.landing{animation:build .7s ease-out}@keyframes build{from{transform:translateY(50%) rotate(9deg);opacity:0}to{transform:none;opacity:1}}}
 @media(max-width:760px){body:has(.felt) header{display:flex;flex-wrap:wrap;justify-content:center}#social{bottom:5px;right:5px}#social details{padding:7px}body:has(.felt) #age{padding:0}}
 .metrics .coinPile{display:inline-grid;margin-right:3px}.metrics .coinPile img{grid-area:1/1;transform:translateY(calc(-2px * var(--n)))}
+
+dialog:has(.collection){width:min(96vw,960px);max-width:96vw;max-height:92dvh;padding:0}
+.collection{padding:12px 18px;text-align:center}
+.collection nav{justify-content:center;flex-wrap:wrap}
+dialog .collection button:enabled{margin:0;width:auto;background:#17363d;color:#ffedc8}
+dialog .collection button:is(:hover,[aria-pressed=true]){background:#e8bc78;color:#16232b}
+.exhibits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,42%),1fr));gap:10px}
+.specimen{display:block;width:100%;aspect-ratio:2/3;border-radius:6px;margin:0 auto 6px;background-repeat:no-repeat}
+.specimen.boards{aspect-ratio:450/223}
+.collection>.specimen{width:min(40vh,90%)}
+.collection>.boards{width:min(110vh,100%)}
+.moduleSelect,.xpbar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.moduleSelect label{gap:7px;cursor:pointer;padding:9px 13px;border:1px solid #886d43;border-radius:8px}
+.moduleSelect label:has(:checked){background:#47381e;color:#ffe4a8}
+.moduleSelect input{accent-color:#e4b25d;width:17px;height:17px}
+.xpbar{margin:8px auto;color:#ffdf9a}
+.xpbar button{padding:7px 12px}
+.projects{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.projects .specimen{max-width:210px}
+.projects>div{padding:10px;background:#102e36;border:1px solid #957b50;border-radius:10px}
+.exhibits .specimen{background-color:#0a1c24}
+.collection .exhibits button{padding:6px;min-width:0}
+.collection .exhibits button:focus-visible{outline:2px solid #ffdc80}
 </style>
 <header><h1>VII · Seven Wonders</h1><span id="age"></span><span id="timer"></span><button onclick="mixer()">Son</button><button onclick="help()">Règles</button></header>
 <div id="social" hidden><details><summary>Chat</summary><div class="messages"></div><form onsubmit="chatSubmit(this);return false"><input name="note" maxlength="240" placeholder="Message au salon" required><button>Envoyer</button></form></details></div><div id="table"></div><dialog id="modal"></dialog>
@@ -624,7 +647,7 @@ const catalogue=Object.fromEntries([...decks,additions,'scientistsguild Scientif
 let selectedEdition=5
 const modern=()=> (remote?.edition??record?.version??selectedEdition)>=5
 const editionName=()=>modern()?'2020':'Classique'
-const startingResource=id=>(modern()?'PMYVBTA':'PMYVATB')[id]
+const startingResource=id=>id>=7?['B','M','Y',''][id-7]:(modern()?'PMYVBTA':'PMYVATB')[id]
 const faceName=face=>modern()?(face==='B'?'Nuit':'Jour'):face
 const counts2020=counts.map(group=>({...group}))
 const sizes2020=deckSizes.map(group=>({...group}))
@@ -644,7 +667,7 @@ function setup2020(){
   if(x.id.endsWith('guild'))x.n='Guilde des '+x.n
   x.children=[]
  }
- for(const [id,e] of Object.entries({altar:'3',theater:'3',temple:'4',school:'R',study:'L'}))cards[id].e=e
+ for(const [id,e] of Object.entries({altar:'3',theater:'3',temple:'4'}))cards[id].e=e
  for(const [id,c] of Object.entries({walls:'PP',academy:'PPPV',workersguild:'MMBPA',magistratesguild:'BBBPT',buildersguild:'PPPAAV'}))cards[id].c=c
  for(const [id,links] of Object.entries({temple:[],statue:['pawnshop'],gardens:['theater'],pantheon:['altar']}))cards[id].links=links
  delete cards.strategistsguild
@@ -692,18 +715,223 @@ function parse(line){
  let [id,n,c,e,links='']=line.split(' ')
  return {id,n:n.replaceAll('_',' '),c:c==='-'?'':c,e,links:links.split(',')}
 }
-const labels=['Gizeh','Rhodes','Éphèse','Alexandrie','Babylone','Halicarnasse','Olympie'],stages=[['PP','BBB','PPPP'],['BB','AAA','MMMM'],['PP','BB','YY'],['PP','MM','VV'],['AA','BBB','AAAA'],['AA','MMM','TT'],['BB','PP','MM']]
+const labels=['Gizeh','Rhodes','Éphèse','Alexandrie','Babylone','Halicarnasse','Olympie','Ur','Carthage','Abou Simbel','Rome'],stages=[['PP','BBB','PPPP'],['BB','AAA','MMMM'],['PP','BB','YY'],['PP','MM','VV'],['AA','BBB','AAAA'],['AA','MMM','TT'],['BB','PP','MM']]
 const names={P:'pierre',M:'minerai',A:'argile',B:'bois',V:'verre',T:'tissu',Y:'papyrus',1:'1 pièce'}
 const resources=s=>[...s].map(x=>names[x]).join(' + ')||'Gratuit'
 const guild={PB:'brune',PG:'grise',PJ:'jaune',Vg:'rouge',Pg:'verte',magistrats:'bleue'}
 const special={décorateurs:"7 points si votre merveille est achevée",savants:"Un symbole scientifique au choix",bâtisseurs:'1 pt par étape chez vous et vos voisins',armateurs:'1 pt par carte brune, grise ou violette chez vous',stratèges:'1 pt par défaite des voisins'}
+const leaderNames='Amytis|Platon|Mécène|Imhotep|Justinien|Hiram|Phidias|Hammurabi|Nabuchodonosor|Cléopâtre|Néfertiti|Salomon|Zénobie|Sappho|Bilkis|Léonidas|Périclès|Hannibal|Crésus|Xénophon|Midas|Varron|Archimède|Praxitèle|Aristote|Pythagore|Ptolémée|Euclide|Néron|Alexandre|Ramsès|Hypatie|Vitruve|César|Aganice|Enheduanna|Nitocris|Gorgô|Télésille|Tomyris|Cynisca|Agrippine|Makéda|Hatchepsout|Bérénice|Cornélie|Théano|Phryné|Eurypyle|Caligula|Darius|Dioclétien|Aspasie|Octavie|Arsinoé'.split('|')
+// Les réserves de Leaders ne quittent le serveur que pour leur propriétaire.
+let ext=null,selectedModules=0
+const phaseLabel=()=>ext?.step?.startsWith('draft')?'Sélection des Leaders':ext?.step==='hire'?'Recrutement':'Votre main'
+const withLeader=(p,id)=>!!p.leaders?.includes(id)
+const feesLeader=[4,4,1,3,3,3,3,2,4,4,3,3,2,1,4,2,6,2,1,2,3,3,4,3,3,5,5,5,1,3,5,4,1,5,0,4,0,5,3,4,0,1,4,2,2,0,0,0,0]
+const leaderInfo=[
+ '2 points par étape construite','7 points par série des sept couleurs','Recrutements suivants gratuits','Une ressource de moins par étape','3 points par trio bleu, rouge et vert','2 points par guilde','1 point par carte brune','Une ressource de moins par carte bleue','1 point par carte bleue','5 points','4 points',
+ 'Construction gratuite depuis la défausse','3 points','2 points','Une ressource au choix à la banque pour 1 pièce par tour','Une ressource de moins par carte rouge','2 points par carte rouge','1 bouclier','6 pièces','2 pièces par construction jaune','1 point supplémentaire par 3 pièces','1 point par carte jaune',
+ 'Une ressource de moins par carte verte','2 points par carte grise','3 points de plus par trio scientifique','Roue','Tablette','Compas','2 pièces par victoire militaire','1 point par victoire militaire','Guildes gratuites','1 point par carte verte','2 pièces par chaînage',
+ '2 boucliers','Changer un symbole scientifique','Dupliquer un symbole scientifique majoritaire','Victoire militaire de cet âge','Points pour les paires de victoires identiques','Effacer ses défaites et retirer une victoire aux autres','Transférer ses défaites au vainqueur','6 points sans défaite','7 points si seule Leader','5 points si plus riche que les deux voisins','1 pièce récupérée par voisin fournisseur et par tour',
+ '1 pièce de plus lors du premier gain du tour','5 points si majorité jaune sur les deux voisins','5 points si majorité verte sur les deux voisins','5 points si majorité bleue sur les deux voisins','5 points si majorité rouge sur les deux voisins']
+const projectCosts=[2,1,2,1,1,3,3,3,2,3,3,5,5,6,5]
+const gains=['2 pts par paire brune et grise','1 pt par étape','1 bouclier','4 pièces','Victoire de 3 pts','Produit gris au choix','1 pt par carte bleue','7 pièces','Victoire de 5 pts','Matière première au choix','15 pièces','1 pt par couleur','2 boucliers','Doubler sa meilleure guilde','Victoire de 5 pts et suppression des défaites']
+const penalties=['jaune','brune','grise',2,'rouge','brune','grise',5,'rouge','bleue',9,'bleue','victoires','verte','rouge']
+const threshold=()=>[2,3,3,4,5][size-3]
+const project=()=>ext?.projects[Math.floor(t/6)]
+const participants=j=>players.filter(p=>p.joined?.includes(j))
+const canJoin=p=>project()!=null&&!p.joined.includes(project())&&participants(project()).length<threshold()
+function initModules(mask){
+ ext=mask?{mask,step:'',projects:[],reserve:[]}:null
+ if(!ext)return
+ for(const p of players)Object.assign(p,{leaders:[],tokens:[],cityPoints:0,joined:[],built:[],debt:0,wins:[]})
+ if(mask&2)ext.projects=[0,5,10].map(i=>i+Math.floor(random()*5))
+ if(mask&1){
+  const pool=feesLeader.map((fee,id)=>({leader:id,n:leaderNames[id],id:'L'+id,links:[],c:'',e:'leader'}))
+  ext.spare=[]
+  ext.step='draft1'
+  ext.reserve=players.map(()=>[])
+  hands=players.map(p=>{
+   p.gold=6
+   return Array.from({length:4},()=>pool.splice(Math.floor(random()*pool.length),1)[0])
+  })
+  for(let k=0;k<4;k++)ext.spare.push(...pool.splice(Math.floor(random()*pool.length),1))
+ }
+}
+function selectLeaders(index){
+ const picks=hands.map((hand,i)=>commands?.[i]?.[0]??(i?Math.floor(random()*hand.length):index))
+ record.moves.push([index,0,-1,0])
+ hands.forEach((h,i)=>ext.reserve[i].push(...h.splice(picks[i],1)))
+ hands.unshift(hands.pop())
+ if(hands[0].length===1){
+  hands.forEach((h,i)=>ext.reserve[i].push(h[0]))
+  ext.step='hire';hands=ext.reserve
+ }else ext.step='draft'+(5-hands[0].length)
+ modal.close();render()
+}
+function gain(p,n){
+ if(n>0&&withLeader(p,44)&&p.lastGain!==record.moves.length){n++;p.lastGain=record.moves.length}
+ p.gold+=n
+}
+function victory(p,v){
+ p.war+=v;p.wins?.push(v)
+ if(withLeader(p,28))gain(p,2)
+}
+function eraseLosses(p){p.war+=p.losses;p.losses=0}
+function removeWins(p,n){
+ p.wins.sort((a,b)=>a-b)
+ for(const v of p.wins.splice(0,n))p.war-=v
+}
+function complete(j){
+ if(j==null||participants(j).length<threshold())return
+ for(const p of players){
+  const count=Number(p.joined.includes(j))+Number(p.tokens.includes(j))-p.built.filter(k=>k===j).length
+  for(let copy=0;copy<count;copy++){
+  p.built.push(j)
+  if([3,7,10].includes(j))gain(p,({3:4,7:7,10:15})[j])
+  if([4,8,14].includes(j))victory(p,j===4?3:5)
+  if(j===14)eraseLosses(p)
+  }
+ }
+}
+function settleProject(j){
+ if(j==null||participants(j).length>=threshold())return
+ for(const p of players){
+  if(p.joined.includes(j)||p.tokens.includes(j))continue
+  const cost=penalties[j]
+  if(typeof cost==='number'&&p.gold>=cost)p.gold-=cost
+  else if(cost==='victoires'&&p.wins.length>=2)removeWins(p,2)
+  else if(by(p,cost)){
+   const k=pensLast(p,cost)
+   discard.push(...p.cards.splice(k,1))
+  }else p.debt+=[2,3,5][Math.floor(j/5)]
+ }
+}
+function pensLast(p,c){return p.cards.map(x=>color(x.e)).lastIndexOf(c)}
+function extraScore(p){
+ const palette=['brune','grise','bleue','jaune','verte','rouge','violette']
+ const amounts=palette.map(c=>by(p,c))
+ const [brown,grey,blue,yellow,green,red,purple]=amounts
+ const top=fn=>near(p).every(q=>fn(p)>fn(q))?5:0
+ const scores={0:2*p.level,1:7*Math.min(...amounts),4:3*Math.min(blue,red,green),5:2*purple,6:brown,8:blue,9:5,10:4,12:3,13:2,16:2*red,20:Math.floor(p.gold/3),21:yellow,23:2*grey,29:p.wins.length,31:green,37:[1,3,5].reduce((s,v)=>s+v*Math.floor(p.wins.filter(w=>w===v).length/2),0),40:p.losses?0:6,41:p.leaders.length===1?7:0,42:top(q=>q.gold)}
+ for(const [i,c] of ['jaune','verte','bleue','rouge'].entries())scores[45+i]=top(q=>by(q,c))
+ const projects={0:2*Math.min(brown,grey),1:p.level,6:blue,11:amounts.filter(Boolean).length}
+ if(p.built.includes(13))projects[13]=Math.max(0,...p.cards.filter(x=>color(x.e)==='violette').map(x=>guildValue(p,x.e)))
+ return [p.leaders.reduce((s,id)=>s+(scores[id]||0),0),p.built.reduce((s,j)=>s+(projects[j]||0),0)-p.debt]
+}
+const extraCities=[
+ [['PM','PPA','BBBY'],['PV','MMP','AAPT']],
+ [['PP','MMY','AAA'],['MMMY','BBBT']],
+ [['PA','BM','PPVT'],['AAT','BBV']],
+ [['BMA','PPAT'],['BA','PAV','PPY']]
+]
+const cityBenefits=[
+ [['3 points','Participation au choix','7 points'],['Participation I','Participation II','Participation III']],
+ [['3 points','7 pièces ou 1 bouclier, et 2 points','7 points'],['7 pièces et 4 points ou 2 boucliers','Défausse ou symbole scientifique']],
+ [['3 points','5 points','Momifier un Leader'],['Momifier un Leader','Momifier un Leader']],
+ [['4 points','6 points'],['5 pièces et 4 nouveaux Leaders','3 points et recrutement','3 points et recrutement']]
+]
+function leaderFee(p,id){
+ if(withLeader(p,2)||p.id===10&&!p.b)return 0
+ const discount=p.id===10?2:near(p).some(q=>q.id===10&&q.b)?1:0
+ return Math.max(0,(feesLeader[id]||1+Math.floor(t/6))-discount)
+}
+function startingText(id,b){
+ return id===10?(b?'Recrutement −2 pièces pour vous, −1 pour les voisins':'Recrutements gratuits'):names[startingResource(id)]
+}
+function stageChoices(p,x){
+ const i=p.level
+ if(p.id===7&&!p.b&&i===1)return [0,1,2].map(n=>({label:'Pion de l’âge '+(n+1),token:n}))
+ if(p.id===8){
+  if(p.b&&i===1)return [{label:'Défausse',salvage:true},{label:'Science',science:true}]
+  if(i===(p.b?0:1))return [{label:p.b?'7 pièces + 4 pts':'7 pièces + 2 pts',coins:true},{label:p.b?'2 boucliers':'1 bouclier',army:true}]
+ }
+ if(p.id===9&&(p.b||i===2)&&p.leaders.length)return p.leaders.map(id=>({label:'Momifier '+leaderNames[id],mummy:id}))
+ if(p.id===10&&p.b&&i>0)return [{label:'Sans recrutement'},...ext.reserve[p.i].filter(l=>l.id!==x?.id).map(l=>({label:'Recruter '+l.n,hire:l.leader,fee:leaderFee(p,l.leader)}))]
+ return [{}]
+}
+function buildExtra(p,pay,move){
+ const i=p.level-1,b=p.b,c=pay.choice||{}
+ const points=[[3,0,7],[3,2,7],[3,5,0],[4,6]]
+ if(!b)p.cityPoints+=points[p.id-7][i]
+ if(p.id===7&&(b||i===1)){
+  const j=ext.projects[b?i:c.token??0]
+  p.tokens.push(j)
+  if(participants(j).length>=threshold())complete(j)
+ }
+ if(p.id===8){
+  if(c.coins){gain(p,7);if(b)p.cityPoints+=4}
+  if(c.army)p.cityArmy=b?2:1
+  if(c.science)p.cityScience=true
+  if(c.salvage)move.salvage=true
+ }
+ if(p.id===9&&c.mummy!=null){
+  p.leaders.splice(p.leaders.indexOf(c.mummy),1)
+  p.cityPoints+=2*(feesLeader[c.mummy]||3)
+ }
+ if(p.id===10&&b){
+  if(i===0){gain(p,5);ext.reserve[p.i].push(...ext.spare.splice(0,4))}
+  else{
+   p.cityPoints+=3
+   if(c.hire!=null){
+    const hand=ext.reserve[p.i]
+    hand.splice(hand.findIndex(l=>l.leader===c.hire),1)
+    p.leaders.push(c.hire)
+    move.extraLeader=c.hire
+   }
+  }
+ }
+}
+
+function leaderOptions(p,x){
+ if(ext.step!=='hire')return [money(),null,null,null]
+ const fee=leaderFee(p,x.leader)
+ return [p.gold>=fee?[fee,...money().slice(1)]:null,price(p,costs(p)[p.level],3),money(),null]
+}
+function discounted(p,c,discount){
+ let list=[c]
+ if(withLeader(p,discount)&&c!=='1'&&c.length)list=[...c].map((_,i)=>c.slice(0,i)+c.slice(i+1))
+ const result=[]
+ for(const cost of new Set(list)){
+  result.push(...routes(p,cost))
+  if(withLeader(p,14)&&cost!=='1')for(let i=0;i<cost.length;i++){
+   for(const z of routes(p,cost.slice(0,i)+cost.slice(i+1)))if(z[0]<p.gold){z[0]++;result.push(z)}
+  }
+ }
+ return [...new Map(result.map(z=>[z.join(),z])).values()].sort((a,b)=>a[0]-b[0])
+}
+const discountFor=x=>({verte:22,bleue:7,rouge:15})[color(x.e)]
+function stagePlans(p,x){
+ const c=costs(p)[p.level]
+ if(!c)return []
+ const plans=discounted(p,c,3)
+ if(canJoin(p)){
+  const fee=projectCosts[project()]
+  for(const z of plans.slice())if(z[0]+fee<=p.gold){
+   const paid=z.slice();paid[0]+=fee;paid.project=true;plans.push(paid)
+  }
+ }
+ return plans.flatMap(pay=>stageChoices(p,x).map(choice=>{
+  const z=pay.slice()
+  z[0]+=choice.fee||0;z.choice=choice;z.project=pay.project
+  return z
+ })).filter(z=>z[0]<=p.gold)
+}
+
 function scienceScore(p,extra=0){
- const v=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
+ const v=[...'CRL'].map((e,i)=>p.cards.filter(x=>x.e===e).length+Number(withLeader(p,[27,25,26][i])))
  function optimum(arr,n){
-  if(!n)return arr.reduce((s,x)=>s+x*x,0)+7*Math.min(...arr)
+  if(!n)return arr.reduce((s,x)=>s+x*x,0)+(withLeader(p,24)?10:7)*Math.min(...arr)
   return Math.max(...arr.map((_,i)=>optimum(arr.map((x,j)=>x+Number(i===j)),n-1)))
  }
- return optimum(v,extra+Number(has(p,'savants'))+Number(p.id===4&&p.level>=(p.b&&!modern()?3:2)))
+ const wild=extra+Number(!!p.cityScience)+Number(has(p,'savants'))+Number(p.id===4&&p.level>=(p.b&&!modern()?3:2))
+ const variants=[v]
+ if(withLeader(p,34))for(let i=0;i<3;i++)if(v[i])for(let j=0;j<3;j++){
+  const a=v.slice();a[i]--;a[j]++;variants.push(a)
+ }
+ return Math.max(...variants.map(a=>{
+  const b=a.slice()
+  if(withLeader(p,35)&&Math.max(...b))b[b.indexOf(Math.max(...b))]++
+  return optimum(b,wild)
+ }))
 }
 function guildValue(p,e){
  if(e==='savants')return scienceScore(p,1)-scienceScore(p)
@@ -733,7 +961,7 @@ function effect(e){
 let players,hands,t,msg,cities,seed,record,replaying=false
 const boards=['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']
 const perks=['5 points','2 boucliers','9 pièces','Une matière première au choix','Un symbole scientifique au choix','Une carte de la défausse','Une construction gratuite par âge']
-const board=(id,face='A')=>modern()&&skins.get(boards[id]+face)||path+'wonders/'+boards[id]+face+'.png'
+const board=(id,face='A')=>id>=7?skins.get('extra'+id+face):modern()&&skins.get(boards[id]+face)||path+'wonders/'+boards[id]+face+'.png'
 const costsB=[['BB','PPP','AAA','PPPPY'],['PPP','MMMM'],['PP','BB','VYT'],['AA','BB','PPP'],['AT','BBV','AAAY'],['MM','AAA','VYT'],['BB','PP','MMT']]
 const pointsB=[[3,5,5,7],[3,4],[2,3,5],[0,0,7],[3,0,0],[2,1,0],[0,5,0]]
 const powersB=[[],['3 pièces et 1 bouclier','4 pièces et 1 bouclier'],Array(3).fill('4 pièces'),
@@ -741,8 +969,9 @@ const powersB=[[],['3 pièces et 1 bouclier','4 pièces et 1 bouclier'],Array(3)
  [null,'Jouer la dernière carte de chaque âge','Un symbole scientifique au choix'],
  Array(3).fill('Construire depuis la défausse'),
  ['Matières premières à 1 pièce',null,'Copier la meilleure guilde voisine']]
-const costs=p=>(modern()?(p.b?nightCosts:dayCosts):(p.b?costsB:stages))[p.id]
+const costs=p=>p.id>=7?extraCities[p.id-7][Number(p.b)]:(modern()?(p.b?nightCosts:dayCosts):(p.b?costsB:stages))[p.id]
 function reward(p,i,current=modern()){
+ if(p.id>=7)return cityBenefits[p.id-7][Number(p.b)][i]
  if(current&&!p.b&&p.id===6&&i===1)return "Première carte de chaque couleur gratuite"
  if(!p.b)return ['3 points',perks[p.id],'7 points'][i]
  const pts=(current?nightPoints:pointsB)[p.id][i]
@@ -754,7 +983,7 @@ function steps(p){
 }
 function guide(id,b=false){
  const face=b?'B':'A'
- show(`<small>GUIDE DES CITÉS</small><h2>${labels[id]} · Face ${faceName(face)}</h2><img class="wide" src="${board(id,face)}" alt="${labels[id]}"><p>Départ · ${names[startingResource(id)]}</p>${steps({id,b})}<button onclick="guide(${id},${!b})">Retourner · Face ${faceName(b?'A':'B')}</button>`)
+ show(`<small>GUIDE DES CITÉS</small><h2>${labels[id]} · Face ${faceName(face)}</h2><img class="wide" src="${board(id,face)}" alt="${labels[id]}"><p>Départ · ${startingText(id,b)}</p>${steps({id,b})}<button onclick="guide(${id},${!b})">Retourner · Face ${faceName(b?'A':'B')}</button>`)
 }
 function preview(initial,b=false){
  seed=initial
@@ -763,10 +992,10 @@ function preview(initial,b=false){
  age.textContent=editionName()+' · Face '+faceName(face)
  table.innerHTML=`<div class="setup"><nav><h2>${labels[id]} · Face ${faceName(face)}</h2><button onclick="lobby()">Menu</button></nav>
  <article><img src="${board(id,face)}" alt="${labels[id]} face ${faceName(face)}"><aside><small>VOTRE MERVEILLE</small>
- <p>Départ · ${names[startingResource(id)]}</p>
+ <p>Départ · ${startingText(id,b)}</p>
  ${steps(p)}</aside></article>
  <nav><button id="flip" onclick="preview(${initial},${!b})">↻ Retourner · Face ${faceName(b?'A':'B')}</button>
- <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b},selectedEdition)" >Jouer face ${faceName(face)}</button></nav>
+ <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b},selectedEdition,selectedModules)" >Jouer face ${faceName(face)}</button></nav>
  <p class="hint">Comparez les deux faces. Une fois la partie lancée, votre choix est définitif.</p></div>`
 }
 function copied(p){
@@ -774,6 +1003,10 @@ function copied(p){
  return Math.max(0,...near(p).flatMap(q=>q.cards).filter(x=>color(x.e)==='violette').map(x=>guildValue(p,x.e)))
 }
 const saveKey=v=>v>=5?'seven.solo.2020':'seven.solo.classic'
+function updateModules(){
+ selectedModules=Number(document.querySelector('#leadersMode').checked)+2*Number(document.querySelector('#buildMode').checked)
+ document.querySelector('#extraList').textContent=['', 'Rome et Abou Simbel','Ur et Carthage','Rome, Abou Simbel, Ur et Carthage'][selectedModules]
+}
 function selectEdition(value){
  const capacity=document.querySelector('#capacity').value
  const duration=document.querySelector('#duration')?.value
@@ -786,8 +1019,10 @@ function selectEdition(value){
  if(invite)document.querySelector('#invite').value=invite
 }
 let discard,waiting
-function draw(){
- const pool=labels.map((_,i)=>i)
+function draw(mask=selectedModules){
+ const pool=[0,1,2,3,4,5,6]
+ if(mask&2)pool.push(7,8)
+ if(mask&1)pool.push(9,10)
  return Array(size).fill(0).map(()=>pool.splice(Math.floor(random()*pool.length),1)[0])
 }
 function random(){
@@ -798,12 +1033,12 @@ function readSave(){
  try{
   const r=JSON.parse(localStorage.getItem(saveKey(selectedEdition)))
   if(r && [3,4,5,6,7].includes(r.size??3) && Number.isInteger(r.city) && labels[r.city] && Number.isInteger(r.seed) &&
-     Array.isArray(r.moves) && r.moves.length<18 &&
+     Array.isArray(r.moves) && (r.turn??r.moves.length)<18 && r.moves.length<=24 &&
      r.moves.every(m=>Array.isArray(m)&&[3,4].includes(m.length)&&m.every(Number.isInteger)))return r
  }catch{}
 }
 function save(){
- try{localStorage.setItem(saveKey(record.version),JSON.stringify(record));return t===18?'Partie terminée':'Partie sauvegardée'}
+ try{localStorage.setItem(saveKey(record.version),JSON.stringify({...record,turn:t}));return t===18?'Partie terminée':'Partie sauvegardée'}
  catch{return 'Sauvegarde indisponible'}
 }
 function resume(){
@@ -812,7 +1047,7 @@ function resume(){
  replaying=true
  try{
   size=r.size||3
-  start(r.seed,r.b===true,r.version||3)
+  start(r.seed,r.b===true,r.version||3,r.mask||0)
   for(const [k,a,pick,route=0] of r.moves){
    if(!hands[0][k]||![0,1,2,3].includes(a)||!options(players[0],hands[0][k])[a])throw Error()
    play(k,a,route)
@@ -828,7 +1063,7 @@ function lobby(){
  if(remote){if(remote.t!==18&&!confirm('Retour au menu ? Garde le lien du salon pour revenir dans la partie.'))return;exitRoom();return}
  modal.close()
  const r=readSave()
- record=undefined
+ record=undefined;ext=null
  age.textContent='Édition '+editionName()+' · 3 à 7 joueurs'
  table.innerHTML=`<div id="lobby"><div class="hero"><div><small>3 ÂGES　 ✦　 18 TOURS</small><h2>Bâtissez votre<br><i>merveille</i></h2>
  <p>Développez votre cité, négociez avec vos voisins et remportez la partie aux points.</p></div>
@@ -836,15 +1071,17 @@ function lobby(){
  <label>Édition <select id="edition" onchange="selectEdition(this.value)">
  <option value="5" ${modern()?'selected':''}>2020 · Jour / Nuit</option>
  <option value="4" ${modern()?'':'selected'}>Classique · A / B</option></select></label>
- ${r?`<button class="continue" onclick="resume()">Reprendre · ${editionName()} · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button>`:''}
- <label>Joueurs à table <select id="capacity">${[3,4,5,6,7].map(n=>`<option ${n===(r?.size||size)?'selected':''}>${n}</option>`).join('')}</select></label>
+ ${r?`<button class="continue" onclick="resume()">Reprendre · ${moduleTitle(r.mask)} · ${labels[r.city]} · Tour ${(r.turn??r.moves.length)+1}/18</button>`:''}
+ <div class="moduleSelect"><label><input id="leadersMode" type="checkbox" ${selectedModules&1?'checked':''} onchange="updateModules()"> Leaders</label><label><input id="buildMode" type="checkbox" ${selectedModules&2?'checked':''} onchange="updateModules()"> Édifice</label></div>
+ <small id="extraList"></small><label>Joueurs à table <select id="capacity">${[3,4,5,6,7].map(n=>`<option ${n===(r?.size||size)?'selected':''}>${n}</option>`).join('')}</select></label>
  <button class="gold" onclick="newGame()">Jouer avec les bots</button><div id="online"></div></div></div>
  <details ${modern()?'':'hidden'} style="margin:12px auto;max-width:980px"><summary>Illustrations personnalisées · Édition 2020</summary>
- <p>Choisissez la planche de cartes (10 colonnes × 8 rangées) et/ou les 14 plateaux en bande verticale. Les images restent sur votre appareil pour la session.</p>
+ <p>Choisissez la planche de cartes (10 colonnes × 8 rangées) et/ou les 14 ou 22 plateaux en bande verticale. Les images restent sur votre appareil pour la session.</p>
  <input type="file" accept="image/png,image/jpeg,image/webp" multiple onchange="importSheets(this)"><strong id="atlasStatus"></strong></details>
+ <div class="galleryTitle"><h2>Extensions</h2><button onclick="gallery()">Explorer les Leaders, les Édifices et les merveilles</button></div>
  <div class="galleryTitle"><h2>Les sept cités</h2><span>Explorez les deux faces avant le tirage au sort.</span></div>
- <div id="choices">${labels.map((n,id)=>`<button class="tile" onclick="guide(${id})"><img src="${board(id)}" alt=""><strong>${n}</strong><span>Départ · ${names[startingResource(id)]}</span></button>`).join('')}</div></div>`
- onlineMenu();soundtrack();syncRoom()
+ <div id="choices">${labels.slice(0,7).map((n,id)=>`<button class="tile" onclick="guide(${id})"><img src="${board(id)}" alt=""><strong>${n}</strong><span>Départ · ${names[startingResource(id)]}</span></button>`).join('')}</div></div>`
+ updateModules();onlineMenu();soundtrack();syncRoom()
 }
 function newGame(){
  size=Number(document.querySelector("#capacity").value)
@@ -852,10 +1089,10 @@ function newGame(){
 }
 const by=(p,k)=>p.cards.filter(x=>color(x.e)===k).length
 const has=(p,e)=>p.cards.some(x=>x.e===e)
-const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1?(p.b?p.level:p.level>=2?2:0):0)
+const shields=p=>(p.cityArmy||0)+Number(withLeader(p,17))+2*Number(withLeader(p,33))+(p.built||[]).reduce((v,j)=>v+(j===2?1:j===12?2:0),0)+p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1?(p.b?p.level:p.level>=2?2:0):0)
 function scores(p){
  const sciencePoints=scienceScore(p)
- return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?(modern()?nightPoints:pointsB)[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+(x.e==="savants"?0:guildValue(p,x.e)),0)]
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.id>=7?p.cityPoints:p.b?(modern()?nightPoints:pointsB)[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+(x.e==="savants"?0:guildValue(p,x.e)),0),...(p.built?extraScore(p):[])]
 }
 const total=p=>scores(p).reduce((a,b)=>a+b)
 function bonus(p){return has(p,'ludus')*by(p,'rouge')+2*has(p,'chambre')*by(p,'grise')+has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
@@ -886,13 +1123,16 @@ function routes(p,c){
  return possible.filter(z=>!possible.some(y=>y[0]<z[0]&&neighbours.every(n=>y[n.i+1]<=z[n.i+1]))).sort((a,b)=>a[0]-b[0]||a[neighbours[0].i+1]-b[neighbours[0].i+1])
 }
 function ways(p,x,a){
+ if(ext&&a===1&&!ext.step.startsWith('draft'))return stagePlans(p,x)
  const first=options(p,x)[a]
  if(!first)return []
- if(a>1||first[0]===0)return [first]
+ if(a>1||first[0]===0||x.leader!=null)return [first]
+ if(ext&&a===0)return discounted(p,x.c,discountFor(x))
  const choices=routes(p,a===1?costs(p)[p.level]:x.c)
  return choices.sort((u,v)=>Number(v.every((n,i)=>first[i]===n))-Number(u.every((n,i)=>first[i]===n)))
 }
-function price(p,c){
+function price(p,c,discount){
+ if(ext&&c!=null)return discounted(p,c,discount)[0]||null
  if(c==null)return null
  if(c==='1')return p.gold?[1,...Array(size).fill(0)]:null
  let pools=[]
@@ -918,36 +1158,41 @@ function price(p,c){
  search(0);return best
 }
 function options(p,x){
+ if(x.leader!=null)return leaderOptions(p,x)
  let dup=p.cards.some(y=>y.id===x.id),free=p.cards.some(y=>x.links.includes(y.id))
- if(modern()&&olympiaGift(p,x))free=true
+ if((modern()&&olympiaGift(p,x))||(withLeader(p,30)&&color(x.e)==='violette'))free=true
  const olympia=!modern()&&!p.b&&p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
- return [dup?null:price(p,free?'':x.c),price(p,costs(p)[p.level]),money(),olympia?money():null]
+ return [dup?null:price(p,free?'':x.c,discountFor(x)),price(p,costs(p)[p.level],3),money(),olympia?money():null]
 }
 function deal(){
  let cards=pack(t/6)
  hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(random()*cards.length),1)[0]))
 }
-function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,version=5){
+function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,version=5,mask=0){
  seed=initial
- const ids=draw()
- record={version,size,b,city:ids[0],seed:initial,moves:[]}
+ const ids=draw(mask)
+ record={version,mask,size,b,city:ids[0],seed:initial,moves:[]}
  discard=[];waiting=null
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et les autres cités.'
  players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0,losses:0,log:[]}))
  if(version>=4)for(const p of players.slice(1))p.b=random()<.5
- deal();render()
+ initModules(mask)
+ if(!ext?.step)deal()
+ render()
 }
 let commands=null
 function play(index,a,route=0){
- if(remote)return sendRoom('move',{k:index,a,route,turn:t})
+ if(remote)return sendRoom('move',{k:index,a,route,turn:t,step:ext?.step||''})
  if(waiting)return
+ if(ext?.step.startsWith('draft'))return selectLeaders(index)
  let moves=players.map((p,i)=>{
  if(commands?.[i]){const [k,action,pathIndex=0]=commands[i],x=hands[i][k];return {k,action,x,pay:ways(p,x,action)[pathIndex]}}
  let k=i?Math.floor(random()*hands[i].length):index
  let x=hands[i][k],opts=options(p,x)
  let action=i?(opts[1]&&random()<.3?1:opts[0]?0:opts[1]?1:2):a
  if(i&&action===2&&opts[3])action=3
+ if(action===1&&ext){const plans=stagePlans(p,x);return {x,k,action,pay:i?plans.find(z=>z.project)||plans[0]:plans[route]}}
  return {x,k,action,pay:!i&&route?ways(p,x,action)[route]:opts[action]}
  })
  if(!moves[0].pay)return
@@ -961,26 +1206,50 @@ function play(index,a,route=0){
   q.gold+=amount
   if(amount)p.trades.push({city:q.id,amount})
  })
+ if(pay.project)p.joined.push(project())
+ if(withLeader(p,43))gain(p,p.trades.length)
  if(action===3)p.used=Math.floor(t/6)
  p.move=[x.n,'Étape '+(p.level+1),'Vente · +3 pièces',x.n+' · offert'][action]
- if(action===0||action===3)p.cards.push({...x,turn:t+1})
+ if(action===0&&x.leader!=null)p.leaders.push(x.leader)
+ else if(action===0||action===3)p.cards.push({...x,turn:t+1})
  if(action===1){
   bury(p)
-  if(p.id===2)p.gold+=p.b?4:p.level===2?9:0
-  if(p.b&&p.id===1)p.gold+=p.level===1?3:4
+  if(p.id>=7)buildExtra(p,pay,moves[i])
+  if(p.id===2)gain(p,p.b?4:p.level===2?9:0)
+  if(p.b&&p.id===1)gain(p,p.level===1?3:4)
  }
- if(action===2){p.gold+=3;discard.push(x)}
+ if(action===2){gain(p,3);if(x.leader==null)discard.push(x)}
  return p.n+' · '+[x.n,'étape '+p.level,'vente +3',x.n+' (offert)'][action]
  }).join('　 /　 ')
+ if(ext){
+  for(const [i,{x,action}] of moves.entries()){
+   const hired=moves[i].extraLeader??(action===0?x.leader:null)
+   if(hired==null)continue
+   const p=players[i]
+   if(hired===18)gain(p,6)
+   if(hired===36)victory(p,1+2*Math.floor(t/6))
+   if(hired===38){
+    eraseLosses(p)
+    for(const q of players)if(p!==q)removeWins(q,1)
+   }
+  }
+  complete(project())
+ }
  if(t%6===5)discard.push(...hands.filter((_,i)=>i!==lastPower()?.i).flat())
- const owner=players.find(p=>p.id===5&&(p.b||p.level===2)&&moves[p.i].action===1)
- if(owner){
+ const owners=players.filter(p=>moves[p.i].salvage||moves[p.i].extraLeader===11||(p.id===5&&(p.b||p.level===2)&&moves[p.i].action===1)||(moves[p.i].action===0&&moves[p.i].x.leader===11))
+ for(const owner of owners)moves[owner.i].recover=true
+ resolveRecovery(moves)
+}
+function resolveRecovery(moves){
+ for(const owner of players){
+  if(!moves[owner.i].recover)continue
+  moves[owner.i].recover=false
   const choices=discard.filter(x=>!owner.cards.some(c=>c.id===x.id))
   if(choices.length){
    waiting={owner,choices,moves}
    if(owner.i&&!commands?.[owner.i])return recover(Math.floor(random()*choices.length))
    if(!replaying){
-    modal.innerHTML='<h2>Halicarnasse</h2>Construisez une carte défaussée gratuitement.'+choices.map((x,i)=>`<button onclick="recover(${i})">${x.n} · ${effect(x.e)}</button>`).join('')
+    modal.innerHTML='<h2>Défausse</h2>Construisez une carte défaussée gratuitement.'+choices.map((x,i)=>`<button onclick="recover(${i})">${x.n} · ${effect(x.e)}</button>`).join('')
     modal.showModal()
    }
    return
@@ -997,28 +1266,36 @@ function recover(i){
  discard.splice(discard.indexOf(x),1)
  owner.cards.push({...x,turn:t+1});owner.move+=' · '+x.n
  if(!owner.i)record.moves.at(-1)[2]=i
- msg+=' · Halicarnasse récupère '+x.n
+ msg+=' · '+owner.n+' récupère '+x.n
  waiting=null
  modal.close()
- finish(moves,owner,x)
+ if(ext){income(owner,x,false);resolveRecovery(moves)}else finish(moves,owner,x)
 }
-function income(p,x){
- p.gold+=({ludus:3*by(p,'rouge'),taverne:5,bazar:2*[p,...near(p)].reduce((s,q)=>s+by(q,'grise'),0),chambre:2*by(p,'grise'),vigne:[p,...near(p)].reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
+function income(p,x,chain=true){
+ if(x.leader!=null)return
+ if(withLeader(p,19)&&color(x.e)==='jaune')gain(p,2)
+ if(chain&&withLeader(p,32)&&p.cards.some(y=>x.links?.includes(y.id)))gain(p,2)
+ gain(p,({ludus:3*by(p,'rouge'),taverne:5,bazar:2*[p,...near(p)].reduce((s,q)=>s+by(q,'grise'),0),chambre:2*by(p,'grise'),vigne:[p,...near(p)].reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0)
 }
 function finish(moves,owner,extra){
  moves.forEach(({x,action},i)=>{if(action===0||action===3)income(players[i],x)})
- if(extra)income(owner,extra)
+ if(extra)income(owner,extra,false)
+ if(ext?.step==='hire'){
+  ext.reserve=hands
+  ext.step=''
+  deal();render();return
+ }
  if(t%6===5&&lastPower()){
   const bab=lastPower()
   if(bab.i&&!commands?.[bab.i]){
-   const opts=options(bab,hands[bab.i][0])
-   return lastCard(opts[0]?0:opts[1]?1:2)
+   const opts=lastOptions(bab,hands[bab.i][0])
+   return lastCard(opts[3]?3:opts[0]?0:opts[1]?1:2)
   }
   const x=hands[0][0]
   waiting={last:true}
   if(!replaying){
    modal.innerHTML=`<h2>Babylone · Dernière carte</h2><img src="${art(x)}"><b>${x.n}</b><p>${effect(x.e)}</p><hr>`+
-   options(players[0],x).slice(0,3).map((z,i)=>`<button ${z?'':'disabled'} onclick="lastCard(${i})">${['Construire','Merveille','Vendre · +3 pièces'][i]}${z&&i<2?' · '+z[0]+' pièce(s)':''}</button>`).join('')
+   lastOptions(players[0],x).map((z,i)=>`<button ${z?'':'disabled'} onclick="lastCard(${i})">${['Construire','Merveille','Vendre · +3 pièces','Étape et projet'][i]}${z&&i<2?' · '+z[0]+' pièce(s)':''}</button>`).join('')
    modal.showModal()
   }
   return
@@ -1026,8 +1303,13 @@ function finish(moves,owner,extra){
  advance()
 }
 function lastPower(){return players.find(p=>p.b&&p.id===4&&p.level>=(modern()?1:2))}
+function lastOptions(p,x){
+ const base=options(p,x).slice(0,3)
+ if(ext&&canJoin(p))base.push(stagePlans(p,x).find(z=>z.project))
+ return base
+}
 function lastCard(a){
- const p=lastPower(),x=hands[p.i][0],pay=options(p,x)[a]
+ const p=lastPower(),x=hands[p.i][0],pay=a===3?stagePlans(p,x).find(z=>z.project):options(p,x)[a]
  if(!pay)throw Error('Dernière carte invalide')
  if(!p.i)record.moves.at(-1)[2]=a
  p.gold-=pay[0]
@@ -1036,10 +1318,10 @@ function lastCard(a){
   q.gold+=amount
   if(amount)p.trades.push({city:q.id,amount})
  })
- p.move+=' · '+[x.n,'Étape supplémentaire','Vente'][a]
+ p.move+=' · '+[x.n,'Étape supplémentaire','Vente','Étape et projet'][a]
  if(a===0){p.cards.push({...x,turn:t+1});income(p,x)}
- if(a===1)bury(p)
- if(a===2){p.gold+=3;discard.push(x)}
+ if(a===1||a===3){bury(p);if(a===3){p.joined.push(project());complete(project())}}
+ if(a===2){gain(p,3);discard.push(x)}
  waiting=null
  modal.close()
  advance()
@@ -1050,9 +1332,17 @@ function duel(a,b,turn){
 function advance(){
  t++
  if(t%6===0){
- for(let p of players)for(let q of near(p)){const delta=duel(shields(p),shields(q),t);p.war+=delta;if(delta<0)p.losses++}
+ settleProject(ext?.projects[t/6-1])
+ for(let p of players)for(let q of near(p)){
+  const delta=duel(shields(p),shields(q),t)
+  if(delta>0)victory(p,delta)
+  if(delta<0){const loser=withLeader(p,39)?q:p;loser.war--;loser.losses++}
+ }
  msg+=' · Bilan militaire cumulé de '+cities[0]+' : '+players[0].war+' pts'
- if(t<18)deal()
+ if(t<18){
+  if(ext?.mask&1){ext.step='hire';hands=ext.reserve}
+  else deal()
+ }
  }else if(t>6&&t<12)hands.unshift(hands.pop());else hands.push(hands.shift())
  for(const p of players){
   // Seules les actions publiques sont conservées.
@@ -1111,6 +1401,7 @@ function inspect(i){
  <img class="wide" src="${board(p.id,face)}" alt="${p.n}">
  <div class="sides">${near(p).map((q,k)=>`<button onclick="inspect(${q.i})"><span>${k?(i?'À sa droite →':'À votre droite →'):(i?'← À sa gauche':'← À votre gauche')}</span>${q.n}${q.i===0?' · Vous':''}</button>`).join('')}</div>
  </div><div>${stats(p)}<p><small>PRODUCTION</small><br>${tokens(groups(p))}</p>
+ ${leaderLine(p)}
  ${costs(p).map((c,k)=>`<div class="step ${k<p.level?'built':''}"><b>${k<p.level?'✓':k+1}</b><span>${resources(c)}<strong>${reward(p,k)}</strong></span></div>`).join('')}
  </div></div><h3>Bâtiments · ${p.cards.length}</h3>
  <div class="zoom">${buildings||'Aucun bâtiment posé pour le moment.'}</div><p>${detail(p)}</p></div>`)
@@ -1136,8 +1427,43 @@ function seat(i,animate){
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
  ${supply(p)}<div class="markers">${markers(p)}</div><div class="move">${p.move||''}</div></div>`
 }
-function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
+function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes','Leaders','Édifice'][i]+' '+x).join(' · ')}
+const moduleTitle=mask=>['Jeu de base','Leaders','Édifice','Leaders + Édifice'][mask||0]
+function leaderLine(p){
+ if(!ext)return ''
+ const list=p.leaders.map(id=>`<button onclick="enlarge(0,${id})">${leaderNames[id]} · ${leaderInfo[id]}</button>`).join('')
+ return list+(p.joined.concat(p.tokens).length?'<p>Participation · '+p.joined.concat(p.tokens).map(j=>collections[1].names[j]).join(', ')+'</p>':'')+(p.debt?'<p>Dette · −'+p.debt+' pts</p>':'')
+}
+function expansionPanel(){
+ if(!ext)return ''
+ const j=project(),chosen=ext.step.startsWith('draft')?ext.reserve[0]:[]
+ return `<nav class="xpbar">${ext.mask&1?`<button onclick="showLeaders()">Leaders · ${players[0].leaders.length} recrutés</button>`:''}
+ ${chosen.length?'Gardés · '+chosen.map(x=>x.n).join(', '):''}
+ ${ext.mask&2?`<button onclick="projectsView()">${j==null?'Édifice':collections[1].names[j]+' · '+(participants(j).length>=threshold()?'Construit':participants(j).length+'/'+threshold()+' · '+projectCosts[j]+' pièces')}</button>`:''}</nav>`
+}
+function showLeaders(){
+ const pending=!ext.step&&t<18?ext.reserve[0]:[]
+ viewer('Leaders',`<div class="collection">${pending.length?'<h3>Votre réserve privée</h3>'+pending.map(x=>`<p>${x.n} · ${leaderInfo[x.leader]}</p>`).join(''):''}
+ ${players.map(p=>`<h3>${p.n}</h3>${leaderLine(p)||'Aucun recrutement'}`).join('')}</div>`)
+}
+function projectsView(){
+ viewer('Édifice',`<div class="collection"><p>Lors de la construction d’une étape de merveille, choisissez le paiement avec participation. Un projet inachevé pénalise les non-participants avant les conflits. En cas de paiement impossible, une dette remplace la pénalité.</p>
+ <div class="exhibits projects">${ext.projects.map((j,i)=>{
+  const members=participants(j),done=members.length>=threshold(),cost=penalties[j]
+  return `<div><h3>Âge ${i+1} · ${collections[1].names[j]}</h3>${collectible(1,j,done)}
+  <strong>${done?'Construit':t>=(i+1)*6?'Échec':projectCosts[j]+' pièces'} · ${members.length}/${threshold()}</strong>
+  <p>${members.map(p=>p.n).join(', ')||'Aucune participation'}</p><p>✓ ${gains[j]}</p>
+  <p>✕ Perte de ${typeof cost==='number'?cost+' pièces':cost==='victoires'?'2 victoires':'1 carte '+cost} ou dette de ${[2,3,5][i]} pts</p></div>`
+ }).join('')}</div></div>`)
+}
+function leaderChoice(k,x,opts){
+ const draft=ext.step!=='hire'
+ viewer(phaseLabel(),`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div><h2>${x.n}</h2><p>${leaderInfo[x.leader]}</p>
+ ${draft?`<p>Coût · ${feesLeader[x.leader]||'Numéro de l’âge'} · Le reste passe à droite.</p><button class="act" onclick="play(${k},0)">Garder ce Leader</button>`:
+ opts.slice(0,3).map((z,a)=>`<button class="act" ${z?'':'disabled'} onclick="prepare(${k},${a})">${['Recruter','Merveille','Vendre'][a]} · ${a===2?'+3 pièces':z?z[0]+' pièces':'Indisponible'}</button>`).join('')}</div></div>`)
+}
 function caption(p,x){
+ if(x.leader!=null)return ext.step==='hire'?(options(p,x)[0]?.[0]??'Trop cher')+' ●':'Garder'
  const [build,stage,,gift]=options(p,x)
  if(gift&&(!build||build[0]))return "<em>Offert · Olympie</em>"
  if(build)return '<em>'+(build[0]?build[0]+' ●':'Gratuit')+'</em>'
@@ -1163,20 +1489,25 @@ function chains(p,x){
  return (links.length?'<p>Gratuit avec '+links.map(id=>name(id)+(p.cards.some(y=>y.id===id)?' ✓':'')).join(' ou ')+'</p>':'')+(children.length?'<p>Débloque · '+children.map(name).join(', ')+'</p>':'')
 }
 function prepare(k,a){
+ if(ext?.step.startsWith('draft'))return choose(k)
  if(remote?.locked||waiting)return
  const p=players[0],x=hands[0][k],plans=ways(p,x,a)
  if(!plans.length)return
- const fees=z=>near(p).filter(q=>z[q.i+1]).map(q=>z[q.i+1]+' → '+q.n).join(' · ')||(z[0]?'1 pièce à la banque':a===2?'Gain de 3 pièces':'Gratuit')
+ const fees=z=>{
+  const bank=z[0]-z.slice(1).reduce((s,n)=>s+n,0)
+  return [...near(p).filter(q=>z[q.i+1]).map(q=>z[q.i+1]+' → '+q.n),bank?bank+' → banque':'',z.choice?.label,z.project?'Participer · '+collections[1].names[project()]:''].filter(Boolean).join(' · ')||(a===2?'Gain de 3 pièces':'Gratuit')
+ }
  viewer('Confirmer le coup',`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div>
  <small>${['CONSTRUCTION','ÉTAPE DE MERVEILLE','VENTE','OLYMPIE'][a]}</small><h2>${x.n}</h2>
- <p>${a===1?reward(p,p.level):a===2?'La carte sera défaussée.':effect(x.e)}</p>
+ <p>${a===1?reward(p,p.level):a===2?'La carte sera défaussée.':x.leader!=null?leaderInfo[x.leader]:effect(x.e)}</p>
  ${plans.length>1?'<b>Choisissez le paiement</b>':''}
  <div class="payments">${plans.map((z,j)=>`<label><input type="radio" name="route" value="${j}" ${j?'':'checked'}> ${fees(z)}</label>`).join('')}</div>
- <button id="commitMove" onclick="this.disabled=true;play(${k},${a},Number(modal.querySelector('input:checked').value))">Valider mon coup</button><button onclick="choose(${k})">Modifier</button><button onclick="modal.close()">Annuler</button></div></div>`)
+ <button id="commitMove" onclick="this.disabled=true;play(${k},${a},Number(modal.querySelector('input[name=route]:checked').value))">Valider mon coup</button><button onclick="choose(${k})">Modifier</button><button onclick="modal.close()">Annuler</button></div></div>`)
 }
 function choose(k){
  if(remote?.locked)return
  let p=players[0],x=hands[0][k],opts=options(p,x)
+ if(x.leader!=null)return leaderChoice(k,x,opts)
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
  viewer('Votre main',`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}${modern()&&olympiaGift(p,x)?'<p>Offert par Olympie</p>':p.cards.some(y=>x.links.includes(y.id))?'':explain(p,x.c)}${costs(p)[p.level]?'<small>ÉTAPE · '+resources(costs(p)[p.level])+'</small>'+explain(p,costs(p)[p.level]):''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="prepare(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
 }
@@ -1186,6 +1517,7 @@ const materials={B:'wood',P:'stone',A:'clay',M:'ore',V:'glass',Y:'papyrus',T:'lo
 function groups(p,trade=false){
  const list=production(p).trim().split(' ')
  if(!trade){
+  for(const j of p.built||[]){if(j===5)list.push('VYT');if(j===9)list.push('BPAM')}
   if(p.id===3&&p.level>=(p.b?1:2))list.push('BPAM')
   if(p.id===3&&p.b&&p.level>=2)list.push('VYT')
   for(const x of p.cards)if(['forum','caravansery'].includes(x.id))list.push(x.e)
@@ -1330,14 +1662,42 @@ function render(animate=false){
  <div class="centerline"><button onclick="tablePlan()">Plan</button><button onclick="piles()">Défausse · ${(remote?remote.pile:discard).length}</button><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Traits dorés · vos voisins'}</div>
  ${seat(0,animate)}
  </div>
+ ${expansionPanel()}
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2>${remote&&!remote.me?`<button onclick="sendRoom('rematch')">Revanche</button>`:''}<button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
- `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${art(x)}" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
+ `<nav><h2>${phaseLabel()}</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t,step:ext?.step||''})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${art(x)}" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">Édition ${editionName()} · ${status}</span><button onclick="lobby()">Menu</button></nav>`
  soundtrack();syncRoom()
  if(animate&&t>0){animateTurn();turnEffects()}
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
+const collections=[
+ {name:'Leaders',file:'leaders',cols:11,rows:6,names:leaderNames},
+ {name:'Édifice',file:'edifice_cards',cols:5,rows:3,names:'Quartier des artisans|Belvédère|Rempart|Bureau de change|Avant-poste|Manufacture|Amphithéâtre|Salle des ventes|Campement|Port fluvial|Réserve d’or|Archives|Château fort|Agora|École militaire'.split('|')},
+ {name:'Merveilles',file:'boards',cols:1,rows:22,names:['Ur','Carthage','Abou Simbel','Rome']}
+]
+function collectible(group,i,back=false){
+ const c=collections[group]
+ const cell=group===2?14+2*Math.floor(i/2)*2+i%2+(back?2:0):i
+ const x=c.cols===1?0:100*(cell%c.cols)/(c.cols-1)
+ const y=100*Math.floor(cell/c.cols)/(c.rows-1)
+ const file=group===1&&back?'edifice_cards_back':c.file
+ return `<span class="specimen ${file}" style="background-size:${c.cols*100}% ${c.rows*100}%;background-position:${x}% ${y}%"></span>`
+}
+function gallery(group=0){
+ const c=collections[group]
+ viewer('Collection des extensions',`<div class="collection"><nav>${collections.map((v,k)=>`<button aria-pressed="${group===k}" onclick="gallery(${k})">${v.name} · ${v.names.length}</button>`).join('')}</nav>
+ <p>Galerie de référence · Les six Leaders de Cities restent hors du tirage.</p>
+ <div class="exhibits">${c.names.map((n,i)=>`<button onclick="enlarge(${group},${i})">${collectible(group,i)}${group===1?'Âge '+['I','II','III'][Math.floor(i/5)]+' · ':''}${n}</button>`).join('')}</div></div>`)
+}
+function enlarge(group,i,back=false){
+ const c=collections[group],n=c.names.length
+ viewer(c.names[i],`<div class="collection"><nav><button onclick="gallery(${group})">Retour</button>
+ ${group?`<button onclick="enlarge(${group},${i},${!back})">${group===2?(back?'Voir le jour':'Voir la nuit'):(back?'Voir le projet':'Voir l’édifice')}</button>`:''}</nav>
+ ${collectible(group,i,back)}
+ <nav><button onclick="enlarge(${group},${(i+n-1)%n},${back})">←</button>${i+1} / ${n}<button onclick="enlarge(${group},${(i+1)%n},${back})">→</button></nav></div>`)
+}
+
 // Grille des deux planches fournies. Le rendu et les titres sont locaux.
 const atlasOrder=`stonepit claypool orevein treefarm excavation claypit timberyard forestcave mine loom
 glassworks press barracks stockade guardtower apothecary scriptorium workshop easttradingpost westtradingpost
@@ -1353,15 +1713,15 @@ function baseArt(id){
  const file=({castrum:'fortifications',ludus:'arena',decoratorsguild:'buildersguild'})[id]||id
  return typeof images==='undefined'?path+'cards/'+file+'.png':images[file]
 }
-function art(x){return modern()&&skins.get(x.id)||baseArt(x.id)}
+function art(x){if(x.leader!=null)return leaderArt(x.leader);return modern()&&skins.get(x.id)||baseArt(x.id)}
 function paint(sheet,type){
- const land=type==='boards',count=land?14:atlasOrder.length
+ const land=type==='boards',count=land?(sheet.width/sheet.height<.11?22:14):atlasOrder.length
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  canvas.width=land?900:420
  canvas.height=land?446:648
- const w=sheet.width/(land?1:10),h=sheet.height/(land?14:8)
+ const w=sheet.width/(land?1:10),h=sheet.height/(land?(sheet.width/sheet.height<.11?22:14):8)
  for(let i=0;i<count;i++){
-  const key=land?boards[boardOrder[i%7]]+(i<7?'A':'B'):atlasOrder[i]
+  const key=land&&i>=14?'extra'+([7,8,7,8,9,10,9,10][i-14])+((i-14)%4<2?'A':'B'):land?boards[boardOrder[i%7]]+(i<7?'A':'B'):atlasOrder[i]
   ctx.drawImage(sheet,land?0:i%10*w,land?i*h:Math.floor(i/10)*h,w,h,0,0,canvas.width,canvas.height)
   if(!land){
    ctx.fillStyle='#ffefd5'
@@ -1379,7 +1739,7 @@ async function loadSheets(files){
  for(const file of files){
   const sheet=await createImageBitmap(file)
   const ratio=sheet.width/sheet.height
-  const type=Math.abs(ratio-.811)<.025?'cards':Math.abs(ratio-.144)<.012?'boards':null
+  const type=Math.abs(ratio-.811)<.025?'cards':(Math.abs(ratio-.144)<.012||Math.abs(ratio-.092)<.007)?'boards':null
   if(type){paint(sheet,type);loaded.push(type==='cards'?'77 cartes':'14 merveilles')}
   sheet.close()
  }
@@ -1394,12 +1754,22 @@ async function importSheets(input){
  }catch(e){alert(e.message)}
 }
 // Habillage de secours avec les illustrations du projet et les valeurs du moteur.
-async function drawLocalArt(){
- if(typeof images==='undefined')return
- for(const type of ['cards','boards']){
-  if(!images['atlas-'+type])continue
-  const sheet=new Image();sheet.src=images['atlas-'+type];await sheet.decode();paint(sheet,type)
+const portraits=new Map(),leaderSheet=new Image()
+leaderSheet.src=typeof images==='undefined'?'extensions/leaders.webp':images.leaders
+function leaderArt(id){
+ if(!portraits.has(id)&&leaderSheet.naturalWidth){
+  const c=document.createElement('canvas');c.width=210;c.height=313
+  const w=leaderSheet.naturalWidth/11,h=leaderSheet.naturalHeight/6
+  c.getContext('2d').drawImage(leaderSheet,id%11*w,Math.floor(id/11)*h,w,h,0,0,c.width,c.height)
+  portraits.set(id,c.toDataURL())
  }
+ return portraits.get(id)||baseArt('altar')
+}
+async function drawLocalArt(){
+ for(const type of ['cards','boards']){
+  const sheet=new Image();sheet.src=typeof images==='undefined'?'edition2020/'+type+'.webp':images['atlas-'+type];await sheet.decode();paint(sheet,type)
+ }
+ if(typeof images==='undefined')return
  const colors={brune:'#844123',grise:'#4c5761',jaune:'#935500',verte:'#116844',bleue:'#104781',rouge:'#972730',violette:'#5b397b'}
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  canvas.width=350;canvas.height=540
@@ -1432,8 +1802,7 @@ async function drawLocalArt(){
  }
  for(const [id,name] of boards.entries())for(const face of ['A','B']){
   const key=name+face
-  const source=new Image();source.src=images[key];await source.decode()
-  if(skins.has(key))continue
+  const source=new Image();if(skins.has(key))continue;source.src=images[key];await source.decode()
   canvas.width=900;canvas.height=446
   ctx.drawImage(source,0,source.height*.1,source.width,source.height*.61,0,0,900,326)
   ctx.fillStyle='#112126';ctx.fillRect(0,326,900,120)
@@ -1646,7 +2015,7 @@ function onlineMenu(){
   area.textContent='Pour inviter des joueurs, ouvre la version serveur du jeu.'
   return
  }
- area.innerHTML=`<label style="grid-column:1/-1">Temps par tour <select id="duration"><option value="0">Libre</option>${[30,60,90,120].map(v=>`<option value="${v}">${v} s</option>`).join('')}</select></label><button onclick="sendRoom('create',{edition:selectedEdition,seconds:Number(document.querySelector('#duration').value),size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
+ area.innerHTML=`<label style="grid-column:1/-1">Temps par tour <select id="duration"><option value="0">Libre</option>${[30,60,90,120].map(v=>`<option value="${v}">${v} s</option>`).join('')}</select></label><button onclick="sendRoom('create',{mask:selectedModules,edition:selectedEdition,seconds:Number(document.querySelector('#duration').value),size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
  <input id="invite" placeholder="Code du salon" aria-label="Code du salon" maxlength="10">
  <button onclick="sendRoom('join',{code:document.querySelector('#invite').value.trim()})">Rejoindre</button>`
 }
@@ -1683,20 +2052,20 @@ async function sendRoom(cmd,data={}){
    if(r.city!==undefined&&!r.ready&&prev?.city===r.city&&!prev.ready&&prev.rev!==-1)return
    return roomScreen()
   }
-  if(cmd==='poll'&&prev?.rev!==-1&&prev?.t===r.t&&!r.bonus&&!prev.bonus&&prev.locked===r.locked){
+  if(cmd==='poll'&&prev?.rev!==-1&&prev?.t===r.t&&prev?.extensions?.step===r.extensions?.step&&!r.bonus&&!prev.bonus&&prev.locked===r.locked){
    const el=document.querySelector('#progress')
    if(el)el.textContent=progress()
    return
   }
   modal.close()
-  discard=r.pile;players=r.players;cities=players.map(p=>p.n);t=r.t
+  ext=r.extensions||null;discard=r.pile;players=r.players;cities=players.map(p=>p.n);t=r.t
   hands=players.map((_,i)=>i?Array(r.hand.length).fill(null):r.hand)
   msg=players.map(q=>q.move?q.n+' · '+q.move:'').filter(Boolean).join(' / ')
   render(prev?.t!==undefined&&prev.t!==t)
   if(r.bonus){
    const last=r.bonus==='last',x=hands[0][0]
-   const items=last?options(players[0],x).slice(0,3).map((z,i)=>z&&['Construire · '+z[0]+' pièces','Merveille · '+z[0]+' pièces','Vendre'][i]):r.bonus.map(c=>c.n+' · '+effect(c.e))
-   modal.innerHTML='<h2>'+(last?'Babylone · '+x.n:'Halicarnasse · Défausse')+'</h2>'+items.map((n,k)=>n?`<button onclick="sendRoom('bonus',{turn:t,k:${k}})">${n}</button>`:'').join('')
+   const items=last?lastOptions(players[0],x).map((z,i)=>z&&['Construire · '+z[0]+' pièces','Merveille · '+z[0]+' pièces','Vendre','Étape et projet · '+z[0]+' pièces'][i]):r.bonus.map(c=>c.n+' · '+effect(c.e))
+   modal.innerHTML='<h2>'+(last?'Babylone · '+x.n:'Défausse')+'</h2>'+items.map((n,k)=>n?`<button onclick="sendRoom('bonus',{turn:t,k:${k}})">${n}</button>`:'').join('')
    modal.showModal()
   }
  }catch(err){
@@ -1717,13 +2086,19 @@ function roomScreen(){
   return
  }
  table.innerHTML=`<div class="room"><small>${r.me?'INVITÉ':'HÔTE'} · ${r.humans} / ${r.size} JOUEURS</small>
- <h2>Salon privé · ${editionName()}</h2><strong>${r.code}</strong><p>Partagez ce code ou le lien de la page.</p>
+ <h2>Salon privé · ${editionName()}</h2><p>${moduleTitle(r.mask)}</p><strong>${r.code}</strong><p>Partagez ce code ou le lien de la page.</p>
  <button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Lien copié').catch(()=>prompt('Lien',location.href))">Copier le lien</button>
  <p>${r.seconds?r.seconds+' secondes par tour':'Temps libre'} · Bot après 60 s d’absence</p>
  <ul>${Array.from({length:size},(_,i)=>`<li class="${i===r.me?'mine':''}"><b>${i+1}</b>${i<r.humans?nickname(i):'Place libre'}<span>${i<r.humans?(i===0?'Hôte':r.prepared[i]?'✓ Prêt':'En attente'):'Bot au lancement'}</span>${!r.me&&i>0&&i<r.humans?`<button onclick="if(confirm('Exclure ce joueur ?'))sendRoom('kick',{seat:${i},rev:${r.rev}})">Exclure</button>`:''}</li>`).join('')}</ul>
  ${r.me?`<button class="gold" onclick="sendRoom('ready')">${r.prepared[r.me]?'Ne plus être prêt':'Je suis prêt'}</button>`:`<button class="gold" ${r.prepared.every(Boolean)?'':'disabled'} onclick="sendRoom('start')">Lancer la partie</button>`}
  <button onclick="sendRoom('leave')">${r.me?'Quitter':'Fermer le salon'}</button></div>`
 }
+const collectionStyles=document.createElement('style')
+collectionStyles.textContent=['leaders','edifice_cards','edifice_cards_back','boards'].map(k=>{
+ const src=typeof images==='undefined'?(k==='boards'?'edition2020/':'extensions/')+k+'.webp':images[k==='boards'?'atlas-boards':k]
+ return '.specimen.'+k+'{background-image:url("'+src+'")}'
+}).join('')
+document.head.append(collectionStyles)
 try{
  const legacy=JSON.parse(localStorage.getItem('seven.solo.v3'))
  if(legacy){

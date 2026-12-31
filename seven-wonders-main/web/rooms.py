@@ -82,6 +82,9 @@ def room_request(uid, name='', avatar=''):
         cmd = body.get("cmd")
         code = str(body.get("code", "")).upper()
         if cmd == "create":
+            mask = body.get('mask', 0)
+            if type(mask) is not int or mask not in range(4):
+                abort(400)
             edition = body.get('edition', 5)
             if type(edition) is not int or edition not in (4, 5):
                 abort(400)
@@ -92,7 +95,7 @@ def room_request(uid, name='', avatar=''):
                 abort(429)
             code = secrets.token_hex(5).upper()
             rooms[code] = dict(users=[uid], size=n, seen=now, rev=0, ctx=None, ready=[True],
-                               edition=edition, profiles=[profile], presence=[now], seconds=seconds, blocked=[], chat=[],done=False)
+                               mask=mask, edition=edition, profiles=[profile], presence=[now], seconds=seconds, blocked=[], chat=[],done=False)
         r = rooms.get(code)
         if not r:
             abort(404)
@@ -159,7 +162,7 @@ def room_request(uid, name='', avatar=''):
             if not all(r['ready']):
                 abort(409)
             ctx=context()
-            ctx.get("init")(r["size"], len(users), secrets.randbits(30), r["edition"])
+            ctx.get("init")(r["size"], len(users), secrets.randbits(30), r["edition"], r.get("mask", 0))
             r["ctx"] = ctx
             r["rev"] += 1
         if cmd in ("move", "face", "bonus","undo"):
@@ -177,7 +180,7 @@ def room_request(uid, name='', avatar=''):
         if cmd=='create' or old!=r['rev'] or now-r.get('saved',0)>30:
             r['saved']=now
             persist(code,r)
-        result = dict(edition=r["edition"], code=code, me=i, size=r["size"], humans=len(users), rev=r["rev"],
+        result = dict(mask=r.get('mask',0), edition=r["edition"], code=code, me=i, size=r["size"], humans=len(users), rev=r["rev"],
                       profiles=r['profiles'], prepared=r['ready'], chat=r['chat'], absent=absent,
                       seconds=r['seconds'],deadline=(r.get('since',now)+r['seconds']-now) if r['seconds'] else None)
         if ctx:

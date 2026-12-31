@@ -8,11 +8,21 @@ Dans **Nouvelle partie**, choisis **Classique** pour les cartes et merveilles A/
 
 En ligne, le choix de l’hôte s’applique à tout le salon, y compris aux revanches. Crée un nouveau salon pour changer d’édition.
 
-## Adaptation de l’édition 2020
+## Ajouter les extensions
 
-Le mode 2020 utilise le catalogue de 77 cartes distinctes, les chaînages révisés et les 14 faces Jour et Nuit. Les parties déjà commencées conservent leurs anciennes règles. Les valeurs sont transcrites depuis les planches fournies et les fiches de l’éditeur. Les petits symboles de coût restent à confirmer sur des images haute définition.
+Dans **Nouvelle partie**, coche **Leaders**, **Édifice** ou les deux avant de jouer avec les bots ou de créer un salon. Les cases sont désactivées par défaut. Les deux éditions acceptent les extensions. Les nouvelles merveilles rejoignent le tirage aléatoire. Le salon conserve les options de l’hôte pour la revanche.
 
-Le fichier HTML et Docker utilisent les illustrations du projet avec les noms français. Trois illustrations sont réutilisées pour le Ludus, le Castrum et les Décorateurs. Le menu **Illustrations personnalisées** permet de charger les deux planches sur l’appareil pour la session. [Format et intégration des planches](seven-wonders-main/edition2020/README.md).
+- **Leaders** ajoute Rome et Abou Simbel. Avec 6 pièces au départ, choisis successivement trois Leaders en passant les autres à droite. Tu gardes la dernière carte reçue. Au début de chaque âge, recrute un Leader, utilise-le pour une étape ou vends-le. La réserve reste privée.
+- **Édifice** ajoute Ur et Carthage. Ouvre le panneau des projets pour voir les trois édifices de la partie. Quand tu construis une étape, sélectionne un paiement avec **Participer** pour investir dans le projet de l’âge. Une construction inachevée pénalise les non-participants avant les conflits.
+- **Ensemble**, une étape construite avec un Leader permet aussi de participer. Inspecte une cité pour voir ses recrutements, ses participations et ses dettes.
+
+La galerie montre les 55 Leaders, dont les six liés à Cities qui sont exclus du tirage. Les 15 Édifices ont une face projet et une face construite. Certains choix sont automatiques. Si une pénalité exige de défausser une carte, le jeu retire la plus récente de la couleur demandée. Il retire en priorité les victoires de moindre valeur. Les bonus scientifiques et la copie de guilde sont calculés automatiquement.
+
+## Illustrations
+
+Les versions HTML et Docker embarquent les planches fournies. Le mode 2020 affiche les 77 cartes avec leurs noms français et les plateaux Jour/Nuit. Le mode Classique conserve les illustrations de base précédentes. Les quatre merveilles additionnelles utilisent les mêmes planches dans les deux modes. [Format des planches](seven-wonders-main/edition2020/README.md).
+
+Règles consultées sur les pages de Repos Production pour [Leaders](https://www.rprod.com/fr/games/7-wonders/leaders) et [Édifice](https://www.rprod.com/fr/games/7-wonders/edifice).
 
 ## Jouer à 3, 4, 5, 6 ou 7
 

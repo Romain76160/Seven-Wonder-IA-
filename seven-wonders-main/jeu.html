@@ -262,6 +262,68 @@ dialog:has(.book,.battle){width:min(94%,590px)}
  .fort strong,.fort b{font-size:16px}.fort{padding:6px}.duel{gap:4px}
  .book .paging h2{font-size:19px}.chapters{gap:4px}.chapters button{font-size:13px}
 }
+
+/* Vue de table */
+body:not(:has(.felt)) #overview,.felt:not(.all) .far,.all .others,.all .fan{display:none}
+.all .neighbors{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
+.all .neighbors>div{padding:7px 10px 5px}
+.all .neighbors>div:not(.far){border-color:#c3a265b0;background:#041e20a8}
+.all .neighbors .identity button{font-size:17px}
+.all .neighbors .identity small{font-size:9px;letter-spacing:1px}
+.all .neighbors .metrics{font-size:12px;gap:7px}
+.all .neighbors .metrics img{width:16px;height:16px}
+.all .neighbors .layout{display:grid;grid-template-columns:38% 59%;margin:5px 0}
+.all .neighbors .layout>div{padding:0}
+.all .neighbors .rack{min-height:0}
+.all .neighbors .empty{visibility:visible;font-size:12px;padding:7px}
+.all .neighbors .front{min-height:18px}
+.all .neighbors .front img{width:14px;height:14px}
+.all .neighbors .move{font-size:11px;min-height:0}
+.all .neighbors .identity{display:flex}
+.all .neighbors .stack{max-width:42px}
+.all .home .land{max-width:300px;justify-self:center}
+.all .home .rack .stack{max-width:60px}
+.all .home .move{min-height:0}
+.all .centerline{margin:6px 0}
+.all~main button{max-width:105px}
+#overview{color:#ffda90}
+main button[data-hand]{touch-action:none;user-select:none;cursor:grab;-webkit-touch-callout:none}
+main button[data-hand] img{pointer-events:none}
+main button[data-hand]:disabled{cursor:default;touch-action:auto}
+.dragSource{opacity:.35}
+#floating{position:fixed;pointer-events:none;z-index:101;width:clamp(54px,7vw,98px);border-radius:8px;filter:drop-shadow(0 6px 10px #000b);transform:translate(-50%,-88%) rotate(-7deg);opacity:.84}
+#targets{position:fixed;left:50%;transform:translateX(-50%);z-index:100;width:min(94vw,800px);display:flex;gap:7px;padding:8px;border-radius:14px;background:#05151bf5;box-shadow:0 6px 22px #0009;border:1px solid #efc68288}
+#targets div{flex:1;min-width:0;border:1px dashed #ffd182aa;background:#173634;border-radius:9px;padding:14px 3px;text-align:center;display:grid;align-content:center;font:20px Georgia;color:#ffdc95}
+#targets span{display:block;color:#e0e9df;font:13px system-ui;margin-top:6px}
+#targets .blocked{opacity:.5;border-color:#88908a;background:#1a2225}
+#targets .over,.home .dropHere{outline:3px solid #ffda84;outline-offset:1px;background:#306b58;box-shadow:0 0 23px #d8af573b}
+.home .rack.dropHere{border-radius:9px}
+@media(max-width:1000px){.all .neighbors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ body:has(.felt) header{grid-template-columns:1fr}
+ body:has(.felt) #age{grid-row:1;grid-column:1;justify-self:end;font-size:12px;padding:0}
+ body:has(.felt) h1{grid-row:1;grid-column:1;font-size:16px}
+ #boardTools{justify-content:center;flex-wrap:wrap}
+ .all .neighbors>div{padding:5px}
+ .all .neighbors .identity small{display:inline;font-size:8px}
+ .all .neighbors .identity button{font-size:14px}
+ .all .neighbors .metrics{font-size:10px;gap:5px}
+ .all .neighbors .metrics img{width:12px;height:12px}
+ .all .neighbors .layout{grid-template-columns:49% 48%;min-height:35px}
+ .all .neighbors .land{margin-bottom:5%}
+ .all .neighbors .empty{font-size:10px;padding:2px}
+ .all .neighbors .front .tokens,.all .far .front{display:none}
+ .all .neighbors .front{min-height:0;align-items:center}
+ .all .neighbors .move{font-size:10px}
+ .all .centerline{font-size:10px}
+ .all .home .plan{font-size:11px}
+ .all~main{gap:5px}
+ #targets{gap:4px;padding:5px}
+ #targets div{font-size:14px;padding:11px 1px}
+ #targets span{font-size:11px}
+}
+@media(max-width:760px){.felt.compact~main{flex-wrap:wrap;justify-content:center;overflow:visible}.felt.compact~main button{flex:0 0 22%}}
+@media(max-width:365px){body:has(.felt) h1{font-size:13px}body:has(.felt) #age{font-size:10px}}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -659,7 +721,7 @@ function show(html){
 function help(){
  show(`<small>GUIDE DE JEU</small><h2>Comment jouer</h2>
  <details open><summary>Objectif et déroulement</summary>Choisissez une face de votre merveille. Durant trois âges de six tours, chacun joue une carte, puis passe sa main au voisin. Le sens change au deuxième âge. La dernière carte est écartée, sauf pouvoir spécial.</details>
- <details><summary>Construire, améliorer ou vendre</summary>Construisez un bâtiment pour profiter de son effet, glissez la carte sous votre merveille pour réaliser la prochaine étape, ou vendez-la pour trois pièces. Un bâtiment peut en débloquer un autre gratuitement.</details>
+ <details><summary>Construire, améliorer ou vendre</summary>Glissez une carte vers une zone éclairée ou cliquez dessus pour choisir une action. Relâchez hors des zones pour annuler. Construisez un bâtiment pour profiter de son effet, glissez la carte sous votre merveille pour réaliser la prochaine étape, ou vendez-la pour trois pièces. Un bâtiment peut en débloquer un autre gratuitement.</details>
  <details><summary>Commerce et plateau</summary>Vos ressources sont réutilisables à chaque tour. Le jeu achète au meilleur prix les ressources manquantes chez vos voisins directs. Une barre oblique indique un choix. Touchez une carte pour lire son effet ou une cité pour inspecter ses bâtiments.</details>
  <details><summary>Conflits militaires</summary>À la fin de chaque âge, comparez vos boucliers à ceux de chaque voisin. Une victoire rapporte 1, 3 puis 5 points selon l’âge. Une défaite coûte 1 point. Une égalité ne rapporte rien.</details>
  <details><summary>Science et victoire</summary>Additionnez les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. Le meilleur score gagne, puis la fortune départage les ex æquo.</details>
@@ -689,7 +751,7 @@ function seat(i,animate){
   return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="${x.n}"></button>`).join('')}</div>`:''
  }).join('')
  return `<div class="seat ${i?'':'home'}">
- <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'EST →':'← OUEST'}</small>${p.n} · ${face}${remote?(p.human?' · J'+p.seat:' · IA'):''}</button><span>${stats(p)}</span></div>
+ <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'EST →':i===size-1?'← OUEST':'CITÉ '+(i+1)}</small>${p.n} · ${face}${remote?(p.human?' · J'+p.seat:' · IA'):''}</button><span>${stats(p)}</span></div>
  <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
  <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
@@ -724,13 +786,14 @@ const stock=p=>groups(p).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
 const tokens=list=>`<span class="tokens">${list.map(r=>`<span class="bundle">${[...r].map(c=>icon('resources/'+materials[c],names[c])).join('/')}</span>`).join('')}</span>`
 function supply(p){
  if(p.i){
+  if(p.i!==1&&p.i!==size-1)return `<div class="front">${tokens(groups(p))}</div>`
   const gap=shields(players[0])-shields(p)
   return `<div class="front"><span title="Ressources à acheter">${tokens(groups(p,true))}</span><span class="balance ${gap>0?'up':gap<0?'down':''}" title="Vos boucliers moins les siens">${gap>0?'Avance +'+gap:gap<0?'Retard −'+(-gap):'Égalité'} ⚔</span></div>`
  }
  const cost=costs(p)[p.level],pay=price(p,cost)
  return `<div class="plan"><div><small>PRODUCTION</small>${tokens(groups(p))}</div><hr><div>${cost?`<small>ÉTAPE ${p.level+1} · ${pay?pay[0]?pay[0]+' PIÈCE(S)':'GRATUITE':'INDISPONIBLE'}</small>${tokens([...cost])}<br>${reward(p,p.level)}`:'<b>◆ Merveille achevée</b>'}</div></div>`
 }
-let compact=false
+let compact=false,overview=true
 const signed=n=>n>0?'+'+n:String(n)
 function conflicts(turn){
  const mine=players[0].log[turn-1]
@@ -774,8 +837,13 @@ function standings(){
  show(`<h2>${t===18?'Résultats':'Classement provisoire'}</h2><p>Choisissez une cité pour voir ses cartes et le détail des points.</p>
  <div class="leaders">${sorted.map(p=>`<button onclick="inspect(${p.i})"><img src="${board(p.id,p.b?'B':'A')}" alt=""><span>${p.n}${p.i===0?' · Vous':''}</span><strong>${total(p)} pts</strong></button>`).join('')}</div>`)
 }
-function toggleBoard(){
- compact=!compact
+function boardMode(all,small){
+ overview=all;compact=small
+ const felt=document.querySelector('.felt')
+ felt.classList.toggle('all',all)
+ const view=document.querySelector('#overview')
+ view.textContent=all?'Mes voisins':'Vue globale'
+ view.setAttribute('aria-pressed',all)
  document.querySelector('.felt').classList.toggle('compact',compact)
  const btn=document.querySelector('#compact')
  btn.setAttribute('aria-pressed',compact)
@@ -785,23 +853,87 @@ function render(animate=false){
  if(replaying)return
  if(t===18)requestAnimationFrame(()=>document.querySelector('.results')?.scrollIntoView({block:'nearest'}))
  const rules=document.querySelector('header button:last-child')
- if(!document.getElementById('boardTools'))rules.outerHTML=`<div id="boardTools"><button id="compact" aria-pressed="${compact}" onclick="toggleBoard()">${compact?'Vue complète':'Vue compacte'}</button>${rules.outerHTML}</div>`
+ if(!document.getElementById('boardTools'))rules.outerHTML=`<div id="boardTools"><button id="overview" onclick="boardMode(!overview,false)" aria-pressed="${overview}">${overview?'Mes voisins':'Vue globale'}</button><button id="compact"  aria-pressed="${compact}" onclick="boardMode(false,!compact)">${compact?'Vue complète':'Vue compacte'}</button>${rules.outerHTML}</div>`
  const status=remote?'Salon '+remote.code:save()
  let p=players[0],end=t===18
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
- table.innerHTML=`<div class="felt ${compact?'compact':''}">
+ table.innerHTML=`<div class="felt ${overview?'all':''} ${compact?'compact':''}">
  <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
- <div class="neighbors">${[size-1,1].map(i=>'<div>'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
+ <div class="neighbors" style="--cols:${size===5?2:Math.min(3,size-1)}">${players.slice(1).reverse().map(({i})=>'<div class="'+(i===1||i===size-1?'direct':'far')+'">'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
  <div class="centerline"><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Cliquez sur une merveille pour voir sa cité'}</div>
  ${seat(0,animate)}
  </div>
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
- `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Choisissez une action"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
+ `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" draggable="false" onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
+// Les gestes restent dans le navigateur. Les règles valident chaque pose.
+let drag=null
+function targetAt(e){
+ const el=document.elementFromPoint(e.clientX,e.clientY)
+ const zone=el?.closest('[data-action]')
+ if(zone)return [Number(zone.dataset.action),zone]
+ const spot=el?.closest('.home .land,.home .rack')
+ return spot?[spot.classList.contains('land')?1:0,spot]:[-1,null]
+}
+function endDrag(e){
+ const d=drag
+ if(!d||e&&e.pointerId!==d.pointer)return
+ drag=null
+ if(!d.ghost)return
+ const [a]=e?.type==='pointerup'?targetAt(e):[-1]
+ d.ghost.remove();d.bar.remove()
+ d.btn.classList.remove('dragSource')
+ document.querySelector('.dropHere')?.classList.remove('dropHere')
+ if(e?.type==='pointerup'){
+  const stop=ev=>{ev.preventDefault();ev.stopImmediatePropagation()}
+  document.addEventListener('click',stop,{capture:true,once:true})
+  setTimeout(()=>document.removeEventListener('click',stop,true),0)
+ }
+ if(d.actions[a]&&d.btn.isConnected&&d.turn===t&&!remote?.locked&&!modal.open)play(d.k,a)
+}
+document.addEventListener('pointerdown',e=>{
+ const btn=e.target.closest('main button[data-hand]:enabled')
+ if(!btn||!e.isPrimary||e.button!==0||drag||remote?.locked||modal.open)return
+ btn.setPointerCapture(e.pointerId)
+ drag={btn,k:Number(btn.dataset.hand),turn:t,pointer:e.pointerId,x:e.clientX,y:e.clientY}
+})
+document.addEventListener('pointermove',e=>{
+ const d=drag
+ if(!d||e.pointerId!==d.pointer)return
+ if(!d.btn.isConnected)return endDrag()
+ if(!d.ghost){
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return
+  d.actions=options(players[0],hands[0][d.k])
+  d.btn.classList.add('dragSource')
+  d.ghost=d.btn.querySelector('img').cloneNode()
+  d.ghost.id='floating'
+  d.bar=document.createElement('div')
+  d.bar.id='targets'
+  d.bar.innerHTML=d.actions.slice(0,d.actions[3]?4:3).map((pay,a)=>{
+   const priceText=!pay?'Impossible':a===2?'+3 pièces':pay[0]?pay[0]+' pièce'+(pay[0]>1?'s':''):'Gratuit'
+   return `<div data-action="${a}" class="${pay?'':'blocked'}">${['Construire','Merveille','Vendre','Olympie'][a]}<span>${priceText}</span></div>`
+  }).join('')
+  document.body.append(d.bar,d.ghost)
+  const h=d.bar.offsetHeight
+  const top=d.btn.getBoundingClientRect().top
+  d.bar.style.top=(top>h+25?top-h-12:innerHeight-h-12)+'px'
+ }
+ d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px'
+ const [action,spot]=targetAt(e)
+ document.querySelector('.dropHere')?.classList.remove('dropHere')
+ if(d.actions[action]&&!spot.dataset.action)spot.classList.add('dropHere')
+ for(const zone of d.bar.children)zone.classList.toggle('over',!!d.actions[action]&&Number(zone.dataset.action)===action)
+})
+document.addEventListener('pointerup',endDrag)
+document.addEventListener('pointercancel',endDrag)
+document.addEventListener('lostpointercapture',endDrag)
+window.addEventListener('blur',()=>endDrag())
+document.addEventListener('keydown',e=>{if(e.key==='Escape')endDrag()})
+
 let timer,busy=false,faceB=false
 function onlineMenu(){
  const area=document.getElementById('online')

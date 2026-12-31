@@ -1,5 +1,7 @@
 # Comparaison avec la deuxième édition de 7 Wonders
 
+> Audit historique avant migration. Les nouvelles parties intègrent désormais les modifications du catalogue. Voir le [guide actuel](README.md).
+
 Version examinée [a0dce2e](https://github.com/Romain76160/Seven-Wonder-IA-/commit/a0dce2e), moteur HTML et salons, nouvelles parties. Le moteur utilise un catalogue différent de la deuxième édition. Changer les étiquettes des faces laisserait ces écarts en place.
 
 ## Comparaison des cartes
@@ -32,7 +34,7 @@ Le code attribue 1, 3 et 5 points par victoire militaire selon l’âge et retir
 
 ## Portée et reproduction
 
-Depuis seven-wonders-main, lancer `python portable.py` puis `node audit.cjs`. Le script vérifie la cohérence interne des 15 paquets, le nombre de guildes distinctes, les liens dans les deux sens et les étapes des merveilles. Il imprime les quantités cumulées de 3 à 7 joueurs puis les effets internes et les suites. La comparaison avec les documents de l’éditeur est manuelle.
+Depuis seven-wonders-main/web, lancer `python ../portable.py` puis revenir dans le dossier parent et lancer `node audit.cjs`. Le script vérifie la cohérence interne des 15 paquets, le nombre de guildes distinctes, les liens dans les deux sens et les étapes des merveilles. Il imprime les quantités cumulées de 3 à 7 joueurs puis les effets internes et les suites. La comparaison avec les documents de l’éditeur est manuelle.
 
 La fiche des cartes ne donne pas tous les coûts de construction. Les coûts individuels, les 14 faces officielles étape par étape et toutes les interactions de pouvoirs restent à confronter à un exemplaire de l’édition visée. Aucun changement de règles ni de sauvegarde dans cet audit.
 

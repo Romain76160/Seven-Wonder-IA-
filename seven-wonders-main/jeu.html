@@ -620,11 +620,58 @@ const catalogue=Object.fromEntries([...decks,additions,'scientistsguild Scientif
  const x=parse(line),[c,links,children,qty]=specs[x.id]
  return [x.id,{...x,c,links,children,qty}]
 }))
+// Les sauvegardes antérieures conservent leur tirage, leurs coûts et leurs pouvoirs.
+const modern=()=> (remote?.edition??record?.version??5)>=5
+const startingResource=id=>(modern()?'PMYVBTA':'PMYVATB')[id]
+const faceName=face=>modern()?(face==='B'?'Nuit':'Jour'):face
+const counts2020=counts.map(group=>({...group}))
+const sizes2020=deckSizes.map(group=>({...group}))
+const catalogue2020=JSON.parse(JSON.stringify(catalogue))
+function setup2020(){
+ const cards=catalogue2020
+ const titles={
+  lumberyard:'Chantier',stonepit:'Cavité',claypool:'Bassin argileux',orevein:'Filon',
+  treefarm:'Friche',claypit:'Fosse argileuse',timberyard:'Exploitation forestière',
+  forestcave:'Gisement',mine:'Mine',loom:'Métier à tisser',guardtower:'Tour de garde',
+  pawnshop:'Puits',baths:'Bains',sawmill:'Scierie',quarry:'Carrière',walls:'Muraille',
+  archeryrange:'Champs de tir',trainingground:'Place d’armes',siegeworkshop:'Atelier de siège',
+  workersguild:'Travailleurs',palace:'Palace'
+ }
+ for(const [id,n] of Object.entries(titles))cards[id].n=n
+ for(const x of Object.values(cards)){
+  if(x.id.endsWith('guild'))x.n='Guilde des '+x.n
+  x.children=[]
+ }
+ for(const [id,e] of Object.entries({altar:'3',theater:'3',temple:'4',school:'R',study:'L'}))cards[id].e=e
+ for(const [id,c] of Object.entries({walls:'PP',academy:'PPPV',workersguild:'MMBPA',magistratesguild:'BBBPT',buildersguild:'PPPAAV'}))cards[id].c=c
+ for(const [id,links] of Object.entries({temple:[],statue:['pawnshop'],gardens:['theater'],pantheon:['altar']}))cards[id].links=links
+ delete cards.strategistsguild
+ cards.decoratorsguild={id:'decoratorsguild',n:'Guilde des Décorateurs',e:'décorateurs',c:'PPT',links:[],children:[]}
+ cards.ludus={id:'ludus',n:'Ludus',c:'PM',e:'ludus',links:[],children:[]}
+ cards.castrum={id:'castrum',n:'Castrum',c:'BBAA',e:'!!!',links:[],children:[]}
+ for(const x of Object.values(cards))for(const id of x.links)cards[id].children.push(x.id)
+ for(const [id,thresholds] of Object.entries({arena:[3,5],townhall:[3,6],arsenal:[3,5],circus:[4,6],ludus:[5,7],castrum:[4,7]})){
+  counts2020[2][id]=sizes2020[2][id]=cards[id].qty=[3,4,5,6,7].map(n=>thresholds.filter(k=>k<=n).length)
+ }
+}
+setup2020()
+const dayCosts=[['BB','AAT','PPPP'],['BB','AAA','MMMM'],['AA','BB','MMV'],['PP','MM','YT'],['AA','MMT','BBBB'],['MM','VY','PPP'],['PP','BB','AAA']]
+const nightCosts=[['BB','PPP','AAA','PPPPY'],['PPP','MMMM'],['PP','BB','MMT'],['AA','MMM','BBBB'],['PP','AAAV'],['AA','VY','BBB'],['MM','AAA','VYT']]
+const nightPoints=[[3,5,5,7],[3,4],[2,3,5],[0,0,7],[0,0],[2,1,0],[2,3,5]]
+const newPowers={4:['Jouer les deux dernières cartes de chaque âge','Un symbole scientifique au choix'],6:['Première carte de chaque âge gratuite','Dernière carte de chaque âge gratuite']}
+function olympiaGift(p,x){
+ if(p.id!==6)return false
+ if(!p.b)return p.level>=2&&!by(p,color(x.e))
+ return (p.level>=1&&t%6===0)||(p.level>=2&&t%6===5)
+}
 function pack(age){
- if(record?.version===4){
-  const pool=Object.keys(counts[age]).flatMap(id=>Array(deckSizes[age][id][size-3]).fill(catalogue[id]))
+ const cards=modern()?catalogue2020:catalogue
+ const groups=modern()?counts2020:counts
+ const quantities=modern()?sizes2020:deckSizes
+ if(record?.version>=4){
+  const pool=Object.keys(groups[age]).flatMap(id=>Array(quantities[age][id][size-3]).fill(cards[id]))
   if(age===2){
-   const guilds=Object.values(catalogue).filter(x=>color(x.e)==='violette')
+   const guilds=Object.values(cards).filter(x=>color(x.e)==='violette')
    for(let j=0;j<size+2;j++)pool.push(guilds.splice(Math.floor(random()*guilds.length),1)[0])
   }
   if(pool.length!==size*7)throw Error('Paquet incomplet')
@@ -647,20 +694,21 @@ const labels=['Gizeh','Rhodes','Éphèse','Alexandrie','Babylone','Halicarnasse'
 const names={P:'pierre',M:'minerai',A:'argile',B:'bois',V:'verre',T:'tissu',Y:'papyrus',1:'1 pièce'}
 const resources=s=>[...s].map(x=>names[x]).join(' + ')||'Gratuit'
 const guild={PB:'brune',PG:'grise',PJ:'jaune',Vg:'rouge',Pg:'verte',magistrats:'bleue'}
-const special={savants:"Un symbole scientifique au choix",bâtisseurs:'1 pt par étape chez vous et vos voisins',armateurs:'1 pt par carte brune, grise ou violette chez vous',stratèges:'1 pt par défaite des voisins'}
+const special={décorateurs:"7 points si votre merveille est achevée",savants:"Un symbole scientifique au choix",bâtisseurs:'1 pt par étape chez vous et vos voisins',armateurs:'1 pt par carte brune, grise ou violette chez vous',stratèges:'1 pt par défaite des voisins'}
 function scienceScore(p,extra=0){
  const v=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
  function optimum(arr,n){
   if(!n)return arr.reduce((s,x)=>s+x*x,0)+7*Math.min(...arr)
   return Math.max(...arr.map((_,i)=>optimum(arr.map((x,j)=>x+Number(i===j)),n-1)))
  }
- return optimum(v,extra+Number(has(p,'savants'))+Number(p.id===4&&p.level>=(p.b?3:2)))
+ return optimum(v,extra+Number(has(p,'savants'))+Number(p.id===4&&p.level>=(p.b&&!modern()?3:2)))
 }
 function guildValue(p,e){
  if(e==='savants')return scienceScore(p,1)-scienceScore(p)
 
  if(e==='bâtisseurs')return p.level+near(p).reduce((a,q)=>a+q.level,0)
  if(e==='armateurs')return by(p,'brune')+by(p,'grise')+by(p,'violette')
+ if(e==='décorateurs')return p.level===costs(p).length?7:0
  if(e==='stratèges')return near(p).reduce((a,q)=>a+q.losses,0)
  return near(p).reduce((a,q)=>a+by(q,guild[e]),0)*(e==='PG'?2:1)
 }
@@ -674,7 +722,7 @@ function color(e){
  return 'jaune'
 }
 function effect(e){
- const extra=special[e]||({taverne:'5 pièces',bazar:'2 pièces par carte grise chez vous et vos voisins',chambre:'2 pièces et 2 pts par carte grise chez vous'})[e]
+ const extra=special[e]||({ludus:'3 pièces et 1 point par carte rouge chez vous',taverne:'5 pièces',bazar:'2 pièces par carte grise chez vous et vos voisins',chambre:'2 pièces et 2 pts par carte grise chez vous'})[e]
  if(extra)return extra
  return guild[e]?'Par carte '+guild[e]+' voisine • '+(e==='PG'?2:1)+' pts':
  ({C:'Science · compas',L:'Science · tablette',R:'Science · roue',est:'Matières premières à droite pour 1 pièce',ouest:'Matières premières à gauche pour 1 pièce',marché:'Produits gris pour 1 pièce',vigne:'1 pièce par carte brune de votre cité et des voisines',port:'1 pièce et 1 pt par carte brune chez vous',phare:'1 pièce et 1 pt par carte jaune chez vous',arène:'3 pièces et 1 pt par étape chez vous'})[e]||
@@ -683,7 +731,7 @@ function effect(e){
 let players,hands,t,msg,cities,seed,record,replaying=false
 const boards=['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']
 const perks=['5 points','2 boucliers','9 pièces','Une matière première au choix','Un symbole scientifique au choix','Une carte de la défausse','Une construction gratuite par âge']
-const board=(id,face='A')=>path+'wonders/'+boards[id]+face+'.png'
+const board=(id,face='A')=>modern()&&skins.get(boards[id]+face)||path+'wonders/'+boards[id]+face+'.png'
 const costsB=[['BB','PPP','AAA','PPPPY'],['PPP','MMMM'],['PP','BB','VYT'],['AA','BB','PPP'],['AT','BBV','AAAY'],['MM','AAA','VYT'],['BB','PP','MMT']]
 const pointsB=[[3,5,5,7],[3,4],[2,3,5],[0,0,7],[3,0,0],[2,1,0],[0,5,0]]
 const powersB=[[],['3 pièces et 1 bouclier','4 pièces et 1 bouclier'],Array(3).fill('4 pièces'),
@@ -691,10 +739,12 @@ const powersB=[[],['3 pièces et 1 bouclier','4 pièces et 1 bouclier'],Array(3)
  [null,'Jouer la dernière carte de chaque âge','Un symbole scientifique au choix'],
  Array(3).fill('Construire depuis la défausse'),
  ['Matières premières à 1 pièce',null,'Copier la meilleure guilde voisine']]
-const costs=p=>(p.b?costsB:stages)[p.id]
-function reward(p,i){
+const costs=p=>(modern()?(p.b?nightCosts:dayCosts):(p.b?costsB:stages))[p.id]
+function reward(p,i,current=modern()){
+ if(current&&!p.b&&p.id===6&&i===1)return "Première carte de chaque couleur gratuite"
  if(!p.b)return ['3 points',perks[p.id],'7 points'][i]
- const pts=pointsB[p.id][i]
+ const pts=(current?nightPoints:pointsB)[p.id][i]
+ if(current&&newPowers[p.id])return [pts&&pts+' pts',newPowers[p.id][i]].filter(Boolean).join(' + ')
  return [pts&&pts+' pts',powersB[p.id][i]].filter(Boolean).join(' + ')
 }
 function steps(p){
@@ -702,23 +752,23 @@ function steps(p){
 }
 function guide(id,b=false){
  const face=b?'B':'A'
- show(`<small>GUIDE DES CITÉS</small><h2>${labels[id]} · Face ${face}</h2><img class="wide" src="${board(id,face)}" alt="${labels[id]}"><p>Départ · ${names['PMYVATB'[id]]}</p>${steps({id,b})}<button onclick="guide(${id},${!b})">Retourner · Face ${b?'A':'B'}</button>`)
+ show(`<small>GUIDE DES CITÉS</small><h2>${labels[id]} · Face ${faceName(face)}</h2><img class="wide" src="${board(id,face)}" alt="${labels[id]}"><p>Départ · ${names[startingResource(id)]}</p>${steps({id,b})}<button onclick="guide(${id},${!b})">Retourner · Face ${faceName(b?'A':'B')}</button>`)
 }
 function preview(initial,b=false){
  seed=initial
  faceB=b
  const id=remote?.city??draw()[0],p={id,b},face=b?'B':'A'
- age.textContent='Préparation · Face '+face
- table.innerHTML=`<div class="setup"><nav><h2>${labels[id]} · Face ${face}</h2><button onclick="lobby()">Menu</button></nav>
- <article><img src="${board(id,face)}" alt="${labels[id]} face ${face}"><aside><small>VOTRE MERVEILLE</small>
- <p>Départ · ${names['PMYVATB'[id]]}</p>
+ age.textContent='Préparation · Face '+faceName(face)
+ table.innerHTML=`<div class="setup"><nav><h2>${labels[id]} · Face ${faceName(face)}</h2><button onclick="lobby()">Menu</button></nav>
+ <article><img src="${board(id,face)}" alt="${labels[id]} face ${faceName(face)}"><aside><small>VOTRE MERVEILLE</small>
+ <p>Départ · ${names[startingResource(id)]}</p>
  ${steps(p)}</aside></article>
- <nav><button id="flip" onclick="preview(${initial},${!b})">↻ Retourner · Face ${b?'A':'B'}</button>
- <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b})" >Jouer face ${face}</button></nav>
+ <nav><button id="flip" onclick="preview(${initial},${!b})">↻ Retourner · Face ${faceName(b?'A':'B')}</button>
+ <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b})" >Jouer face ${faceName(face)}</button></nav>
  <p class="hint">Comparez les deux faces. Une fois la partie lancée, votre choix est définitif.</p></div>`
 }
 function copied(p){
- if(!p.b||p.id!==6||p.level<3)return 0
+ if(modern()||!p.b||p.id!==6||p.level<3)return 0
  return Math.max(0,...near(p).flatMap(q=>q.cards).filter(x=>color(x.e)==='violette').map(x=>guildValue(p,x.e)))
 }
 const key='seven.solo.v3'
@@ -765,15 +815,19 @@ function lobby(){
  if(remote){if(remote.t!==18&&!confirm('Retour au menu ? Garde le lien du salon pour revenir dans la partie.'))return;exitRoom();return}
  modal.close()
  const r=readSave()
- age.textContent='3 à 7 joueurs'
+ record=undefined
+ age.textContent='Édition 2020 · 3 à 7 joueurs'
  table.innerHTML=`<div id="lobby"><div class="hero"><div><small>3 ÂGES　 ✦　 18 TOURS</small><h2>Bâtissez votre<br><i>merveille</i></h2>
  <p>Développez votre cité, négociez avec vos voisins et remportez la partie aux points.</p></div>
  <div class="settings"><h3>Nouvelle partie</h3>
  ${r?`<button class="continue" onclick="resume()">Reprendre · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button>`:''}
  <label>Joueurs à table <select id="capacity">${[3,4,5,6,7].map(n=>`<option ${n===(r?.size||size)?'selected':''}>${n}</option>`).join('')}</select></label>
  <button class="gold" onclick="newGame()">Jouer avec les bots</button><div id="online"></div></div></div>
+ <details style="margin:12px auto;max-width:980px"><summary>Illustrations personnalisées · Édition 2020</summary>
+ <p>Choisissez la planche de cartes (10 colonnes × 8 rangées) et/ou les 14 plateaux en bande verticale. Les images restent sur votre appareil pour la session.</p>
+ <input type="file" accept="image/png,image/jpeg,image/webp" multiple onchange="importSheets(this)"><strong id="atlasStatus"></strong></details>
  <div class="galleryTitle"><h2>Les sept cités</h2><span>Explorez les deux faces avant le tirage au sort.</span></div>
- <div id="choices">${labels.map((n,id)=>`<button class="tile" onclick="guide(${id})"><img src="${board(id)}" alt=""><strong>${n}</strong><span>Départ · ${names['PMYVATB'[id]]}</span></button>`).join('')}</div></div>`
+ <div id="choices">${labels.map((n,id)=>`<button class="tile" onclick="guide(${id})"><img src="${board(id)}" alt=""><strong>${n}</strong><span>Départ · ${names[startingResource(id)]}</span></button>`).join('')}</div></div>`
  onlineMenu();soundtrack();syncRoom()
 }
 function newGame(){
@@ -785,11 +839,11 @@ const has=(p,e)=>p.cards.some(x=>x.e===e)
 const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1?(p.b?p.level:p.level>=2?2:0):0)
 function scores(p){
  const sciencePoints=scienceScore(p)
- return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?pointsB[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+(x.e==="savants"?0:guildValue(p,x.e)),0)]
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?(modern()?nightPoints:pointsB)[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+(x.e==="savants"?0:guildValue(p,x.e)),0)]
 }
 const total=p=>scores(p).reduce((a,b)=>a+b)
-function bonus(p){return 2*has(p,'chambre')*by(p,'grise')+has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
-function production(p){return 'PMYVATB'[p.id]+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
+function bonus(p){return has(p,'ludus')*by(p,'rouge')+2*has(p,'chambre')*by(p,'grise')+has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
+function production(p){return startingResource(p.id)+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
 // Chaque production ne peut satisfaire qu’un seul symbole du coût.
 function routes(p,c){
  if(c==null)return []
@@ -802,7 +856,7 @@ function routes(p,c){
    for(const {mask,pay} of states.values())for(let j=0;j<c.length;j++){
     if(mask&(1<<j)||!r.includes(c[j]))continue
     const raw='BPAM'.includes(c[j])
-    const cheap=raw?(p.b&&p.id===6&&p.level>=1)||has(p,q===neighbours[0]?'ouest':'est'):has(p,'marché')
+    const cheap=raw?(!modern()&&p.b&&p.id===6&&p.level>=1)||has(p,q===neighbours[0]?'ouest':'est'):has(p,'marché')
     const cost=q===p?0:cheap?1:2
     if(pay[0]+cost>p.gold)continue
     const m=mask|(1<<j),z=pay.slice()
@@ -841,7 +895,7 @@ function price(p,c){
  pools.forEach(([r,j],k)=>{
  if(!r.includes(c[i])||seen.has(r+j))return
  seen.add(r+j)
- let cost=j===p.i?0:p.b&&p.id===6&&p.level>=1&&"BPAM".includes(c[i])?1:has(p,'VYT'.includes(c[i])?'marché':j===(p.i+1)%size?'est':'ouest')?1:2
+ let cost=j===p.i?0:!modern()&&p.b&&p.id===6&&p.level>=1&&"BPAM".includes(c[i])?1:has(p,'VYT'.includes(c[i])?'marché':j===(p.i+1)%size?'est':'ouest')?1:2
  pools[k][0]='';paid[0]+=cost;paid[j+1]+=cost;search(i+1);paid[0]-=cost;paid[j+1]-=cost;pools[k][0]=r
  })
  }
@@ -849,14 +903,15 @@ function price(p,c){
 }
 function options(p,x){
  let dup=p.cards.some(y=>y.id===x.id),free=p.cards.some(y=>x.links.includes(y.id))
- const olympia=!p.b&&p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
+ if(modern()&&olympiaGift(p,x))free=true
+ const olympia=!modern()&&!p.b&&p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
  return [dup?null:price(p,free?'':x.c),price(p,costs(p)[p.level]),money(),olympia?money():null]
 }
 function deal(){
  let cards=pack(t/6)
  hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(random()*cards.length),1)[0]))
 }
-function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,version=4){
+function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,version=5){
  seed=initial
  const ids=draw()
  record={version,size,b,city:ids[0],seed:initial,moves:[]}
@@ -864,7 +919,7 @@ function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,ver
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et les autres cités.'
  players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0,losses:0,log:[]}))
- if(version===4)for(const p of players.slice(1))p.b=random()<.5
+ if(version>=4)for(const p of players.slice(1))p.b=random()<.5
  deal();render()
 }
 let commands=null
@@ -932,7 +987,7 @@ function recover(i){
  finish(moves,owner,x)
 }
 function income(p,x){
- p.gold+=({taverne:5,bazar:2*[p,...near(p)].reduce((s,q)=>s+by(q,'grise'),0),chambre:2*by(p,'grise'),vigne:[p,...near(p)].reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
+ p.gold+=({ludus:3*by(p,'rouge'),taverne:5,bazar:2*[p,...near(p)].reduce((s,q)=>s+by(q,'grise'),0),chambre:2*by(p,'grise'),vigne:[p,...near(p)].reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
 }
 function finish(moves,owner,extra){
  moves.forEach(({x,action},i)=>{if(action===0||action===3)income(players[i],x)})
@@ -946,7 +1001,7 @@ function finish(moves,owner,extra){
   const x=hands[0][0]
   waiting={last:true}
   if(!replaying){
-   modal.innerHTML=`<h2>Babylone · Dernière carte</h2><img src="${path}cards/${x.id}.png"><b>${x.n}</b><p>${effect(x.e)}</p><hr>`+
+   modal.innerHTML=`<h2>Babylone · Dernière carte</h2><img src="${art(x)}"><b>${x.n}</b><p>${effect(x.e)}</p><hr>`+
    options(players[0],x).slice(0,3).map((z,i)=>`<button ${z?'':'disabled'} onclick="lastCard(${i})">${['Construire','Merveille','Vendre · +3 pièces'][i]}${z&&i<2?' · '+z[0]+' pièce(s)':''}</button>`).join('')
    modal.showModal()
   }
@@ -954,7 +1009,7 @@ function finish(moves,owner,extra){
  }
  advance()
 }
-function lastPower(){return players.find(p=>p.b&&p.id===4&&p.level>=2)}
+function lastPower(){return players.find(p=>p.b&&p.id===4&&p.level>=(modern()?1:2))}
 function lastCard(a){
  const p=lastPower(),x=hands[p.i][0],pay=options(p,x)[a]
  if(!pay)throw Error('Dernière carte invalide')
@@ -1035,8 +1090,8 @@ function viewer(title,content){
 }
 function inspect(i){
  const p=players[i],face=p.b?'B':'A'
- const buildings=p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="">${x.n}</button>`).join('')
- viewer(p.n+' · Face '+face,`<div class="cityView"><div class="cityGrid"><div>
+ const buildings=p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${art(x)}" alt="">${x.n}</button>`).join('')
+ viewer(p.n+' · Face '+faceName(face),`<div class="cityView"><div class="cityGrid"><div>
  <img class="wide" src="${board(p.id,face)}" alt="${p.n}">
  <div class="sides">${near(p).map((q,k)=>`<button onclick="inspect(${q.i})"><span>${k?(i?'À sa droite →':'À votre droite →'):(i?'← À sa gauche':'← À votre gauche')}</span>${q.n}${q.i===0?' · Vous':''}</button>`).join('')}</div>
  </div><div>${stats(p)}<p><small>PRODUCTION</small><br>${tokens(groups(p))}</p>
@@ -1046,7 +1101,7 @@ function inspect(i){
 }
 function look(i,j){
  const p=players[i],x=p.cards[j],n=p.cards.length
- viewer(p.n+' · Tour '+x.turn,`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div>
+ viewer(p.n+' · Tour '+x.turn,`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div>
  <small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}
  ${n>1?`<div class="paging"><button aria-label="Carte précédente" onclick="look(${i},${(j+n-1)%n})">←</button><span>${j+1} / ${n}</span><button aria-label="Carte suivante" onclick="look(${i},${(j+1)%n})">→</button></div>`:''}
  <button onclick="inspect(${i})">Voir la cité de ${p.n}</button></div></div>`)
@@ -1056,10 +1111,10 @@ function seat(i,animate){
  const marker=turn=>turn===t?'fresh'+(animate?' landing':''):''
  const piles=['brune','grise','jaune','bleue','verte','rouge','violette'].map(c=>{
   const cards=p.cards.map((x,j)=>({x,j})).filter(({x})=>color(x.e)===c)
-  return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="${x.n}"></button>`).join('')}</div>`:''
+  return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${art(x)}" alt="${x.n}"></button>`).join('')}</div>`:''
  }).join('')
  return `<div data-city="${p.id}" class="seat ${i?'':'home'}">
- <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'VOTRE DROITE':i===size-1?'VOTRE GAUCHE':''}</small>${p.n} · ${face}${sign(p)}</button><span>${stats(p)}</span></div>
+ <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'VOTRE DROITE':i===size-1?'VOTRE GAUCHE':''}</small>${p.n} · ${faceName(face)}${sign(p)}</button><span>${stats(p)}</span></div>
  <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
  <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
@@ -1088,7 +1143,7 @@ function explain(p,c){
 function chains(p,x){
  const links=x.links.filter(Boolean)
  const children=x.children||catalogue[x.id]?.children||[]
- const name=id=>catalogue[id]?.n||id
+ const name=id=>(modern()?catalogue2020:catalogue)[id]?.n||id
  return (links.length?'<p>Gratuit avec '+links.map(id=>name(id)+(p.cards.some(y=>y.id===id)?' ✓':'')).join(' ou ')+'</p>':'')+(children.length?'<p>Débloque · '+children.map(name).join(', ')+'</p>':'')
 }
 function prepare(k,a){
@@ -1096,7 +1151,7 @@ function prepare(k,a){
  const p=players[0],x=hands[0][k],plans=ways(p,x,a)
  if(!plans.length)return
  const fees=z=>near(p).filter(q=>z[q.i+1]).map(q=>z[q.i+1]+' → '+q.n).join(' · ')||(z[0]?'1 pièce à la banque':a===2?'Gain de 3 pièces':'Gratuit')
- viewer('Confirmer le coup',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div>
+ viewer('Confirmer le coup',`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div>
  <small>${['CONSTRUCTION','ÉTAPE DE MERVEILLE','VENTE','OLYMPIE'][a]}</small><h2>${x.n}</h2>
  <p>${a===1?reward(p,p.level):a===2?'La carte sera défaussée.':effect(x.e)}</p>
  ${plans.length>1?'<b>Choisissez le paiement</b>':''}
@@ -1107,7 +1162,7 @@ function choose(k){
  if(remote?.locked)return
  let p=players[0],x=hands[0][k],opts=options(p,x)
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
- viewer('Votre main',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}${p.cards.some(y=>x.links.includes(y.id))?'':explain(p,x.c)}${costs(p)[p.level]?'<small>ÉTAPE · '+resources(costs(p)[p.level])+'</small>'+explain(p,costs(p)[p.level]):''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="prepare(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
+ viewer('Votre main',`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}${modern()&&olympiaGift(p,x)?'<p>Offert par Olympie</p>':p.cards.some(y=>x.links.includes(y.id))?'':explain(p,x.c)}${costs(p)[p.level]?'<small>ÉTAPE · '+resources(costs(p)[p.level])+'</small>'+explain(p,costs(p)[p.level]):''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="prepare(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
 }
 const icon=(file,label)=>`<img src="${path+'tokens/'+file+'.png'}" title="${label}" alt="${label}">`
 const stats=p=>`<span class="metrics"><span><span class="coinPile">${Array.from({length:Math.min(5,Math.max(1,Math.ceil(p.gold/3)))},(_,i)=>icon('coin','Pièces').replace('<img ', '<img style="--n:'+i+'" ')).join('')}</span>${p.gold}</span><span>${icon('military/shield','Boucliers')}${shields(p)}</span><span title="Étapes construites">◆ ${p.level}/${costs(p).length}</span><span>${icon('laurel-blue','Points')}${total(p)}</span></span>`
@@ -1260,13 +1315,128 @@ function render(animate=false){
  ${seat(0,animate)}
  </div>
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2>${remote&&!remote.me?`<button onclick="sendRoom('rematch')">Revanche</button>`:''}<button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
- `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
+ `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${art(x)}" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`
  soundtrack();syncRoom()
  if(animate&&t>0){animateTurn();turnEffects()}
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
+// Grille des deux planches fournies. Le rendu et les titres sont locaux.
+const atlasOrder=`stonepit claypool orevein treefarm excavation claypit timberyard forestcave mine loom
+glassworks press barracks stockade guardtower apothecary scriptorium workshop easttradingpost westtradingpost
+marketplace tavern theater pawnshop altar baths sawmill quarry brickyard foundry
+stables walls archeryrange trainingground laboratory school dispensary library vineyard bazar
+forum caravansery courthouse statue temple aqueduct fortifications arsenal circus siegeworkshop
+observatory academy university lodge study arena chamberofcommerce haven lighthouse palace
+gardens pantheon townhall senate workersguild craftsmensguild tradersguild philosophersguild spiesguild decoratorsguild
+shipownersguild scientistsguild magistratesguild buildersguild lumberyard ludus castrum`.split(/\s+/)
+const boardOrder=[0,4,6,1,2,3,5]
+const skins=new Map()
+function baseArt(id){
+ const file=({castrum:'fortifications',ludus:'arena',decoratorsguild:'buildersguild'})[id]||id
+ return typeof images==='undefined'?path+'cards/'+file+'.png':images[file]
+}
+function art(x){return modern()&&skins.get(x.id)||baseArt(x.id)}
+function paint(sheet,type){
+ const land=type==='boards',count=land?14:atlasOrder.length
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ canvas.width=land?900:420
+ canvas.height=land?446:648
+ const w=sheet.width/(land?1:10),h=sheet.height/(land?14:8)
+ for(let i=0;i<count;i++){
+  const key=land?boards[boardOrder[i%7]]+(i<7?'A':'B'):atlasOrder[i]
+  ctx.drawImage(sheet,land?0:i%10*w,land?i*h:Math.floor(i/10)*h,w,h,0,0,canvas.width,canvas.height)
+  if(!land){
+   ctx.fillStyle='#ffefd5'
+   ctx.fillRect(61,14,298,31)
+   ctx.fillStyle='#301d14'
+   ctx.font='bold 25px Georgia'
+   ctx.textAlign='center'
+   ctx.fillText(catalogue2020[key].n,210,38,288)
+  }
+  skins.set(key,canvas.toDataURL('image/jpeg',.92))
+ }
+}
+async function loadSheets(files){
+ const loaded=[]
+ for(const file of files){
+  const sheet=await createImageBitmap(file)
+  const ratio=sheet.width/sheet.height
+  const type=Math.abs(ratio-.811)<.025?'cards':Math.abs(ratio-.144)<.012?'boards':null
+  if(type){paint(sheet,type);loaded.push(type==='cards'?'77 cartes':'14 merveilles')}
+  sheet.close()
+ }
+ if(!loaded.length)throw Error('Format attendu : grille de 10 × 8 cartes ou bande verticale de 14 merveilles.')
+ return loaded.join(' et ')
+}
+async function importSheets(input){
+ try{
+  const loaded=await loadSheets(input.files)
+  lobby()
+  document.getElementById('atlasStatus').textContent=loaded+' pour cette session'
+ }catch(e){alert(e.message)}
+}
+// Habillage de secours avec les illustrations du projet et les valeurs du moteur.
+async function drawLocalArt(){
+ if(typeof images==='undefined')return
+ for(const type of ['cards','boards']){
+  if(!images['atlas-'+type])continue
+  const sheet=new Image();sheet.src=images['atlas-'+type];await sheet.decode();paint(sheet,type)
+ }
+ const colors={brune:'#844123',grise:'#4c5761',jaune:'#935500',verte:'#116844',bleue:'#104781',rouge:'#972730',violette:'#5b397b'}
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ canvas.width=350;canvas.height=540
+ const decoded=new Map()
+ for(const x of Object.values(catalogue2020)){
+  if(skins.has(x.id))continue
+  const source=new Image()
+  source.src=baseArt(x.id)
+  decoded.set(x,source)
+ }
+ for(const [x,source] of decoded){
+  await source.decode()
+  if(skins.has(x.id))continue
+  ctx.fillStyle=colors[color(x.e)]
+  ctx.fillRect(0,0,350,540)
+  ctx.drawImage(source,source.width*.19,source.height*.26,source.width*.60,source.height*.63,0,108,350,365)
+  const line=(str,y,size,ink='#fff2ce')=>{
+   ctx.fillStyle=ink;ctx.font='bold '+size+'px Georgia';ctx.textAlign='center'
+   ctx.fillText(str,175,y,320)
+  }
+  ctx.fillStyle='#ffefd5';ctx.fillRect(9,9,332,45)
+  line(x.n,41,29,'#341d12')
+  const description=effect(x.e).replace('1 bouclier(s)','1 bouclier').replace('bouclier(s)','boucliers')
+  if(description.length>26){
+   const cut=description.lastIndexOf(' ',description.length/2+5)
+   line(description.slice(0,cut),76,20);line(description.slice(cut+1),99,20)
+  }else line(description,91,28)
+  line(resources(x.c),514,23)
+  skins.set(x.id,canvas.toDataURL('image/jpeg',.9))
+ }
+ for(const [id,name] of boards.entries())for(const face of ['A','B']){
+  const key=name+face
+  const source=new Image();source.src=images[key];await source.decode()
+  if(skins.has(key))continue
+  canvas.width=900;canvas.height=446
+  ctx.drawImage(source,0,source.height*.1,source.width,source.height*.61,0,0,900,326)
+  ctx.fillStyle='#112126';ctx.fillRect(0,326,900,120)
+  const p={id,b:face==='B'},stepsList=(p.b?nightCosts:dayCosts)[id]
+  const width=900/stepsList.length
+  ctx.textAlign='center'
+  stepsList.forEach((c,j)=>{
+   const mid=width*(j+.5)
+   ctx.fillStyle='#ffe0a2';ctx.font='bold 24px Georgia'
+   ctx.fillText(resources(c),mid,371,width-25)
+   ctx.fillStyle='#fff';ctx.font='bold 23px Georgia'
+   const gift=reward(p,j,true)
+   ctx.fillText(gift,mid,414,width-22)
+   ctx.fillStyle='#957c51';ctx.fillRect(j*width,346,2,80)
+  })
+  if(!skins.has(key))skins.set(key,canvas.toDataURL('image/jpeg',.9))
+ }
+}
+
 const soundFiles={age1:'audio/age1.mp3',age2:'audio/age2.mp3',age3:'audio/age3.mp3',coins:'audio/coins.mp3',battle:'audio/battle.mp3',card:'audio/card.mp3'}
 let music,track='',volume={music:0,fx:0.42}
 try{
@@ -1301,11 +1471,11 @@ function adjust(key,el){
 }
 function piles(){
  const list=remote?remote.pile:discard
- show(`<small>DÉFAUSSE · ${list.length}</small><h2>Cartes écartées</h2><div class="zoom">${list.slice().reverse().map(x=>`<button onclick="discardCard(${list.indexOf(x)})"><img src="${path}cards/${x.id}.png" alt="">${x.n}</button>`).join('')||'Aucune carte défaussée.'}</div>`)
+ show(`<small>DÉFAUSSE · ${list.length}</small><h2>Cartes écartées</h2><div class="zoom">${list.slice().reverse().map(x=>`<button onclick="discardCard(${list.indexOf(x)})"><img src="${art(x)}" alt="">${x.n}</button>`).join('')||'Aucune carte défaussée.'}</div>`)
 }
 function discardCard(j){
  const x=(remote?remote.pile:discard)[j]
- viewer('Défausse',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div><h2>${x.n}</h2><p>${effect(x.e)}</p><button onclick="piles()">Retour à la défausse</button></div></div>`)
+ viewer('Défausse',`<div class="cardView"><img src="${art(x)}" alt="${x.n}"><div><h2>${x.n}</h2><p>${effect(x.e)}</p><button onclick="piles()">Retour à la défausse</button></div></div>`)
 }
 function markers(p){
  return [6,12,18].filter(n=>n<=p.log.length).flatMap(n=>near(p).map(q=>{
@@ -1539,5 +1709,6 @@ function roomScreen(){
  <button onclick="sendRoom('leave')">${r.me?'Quitter':'Fermer le salon'}</button></div>`
 }
 lobby()
+drawLocalArt().then(()=>{if(!remote&&document.querySelector('#choices'))document.querySelectorAll('#choices img').forEach((el,i)=>el.src=board(i))}).catch(console.error)
 if(location.host&&/^#salon=[0-9A-F]{10}$/.test(location.hash))sendRoom('join',{code:location.hash.slice(7)})
 </script></html>

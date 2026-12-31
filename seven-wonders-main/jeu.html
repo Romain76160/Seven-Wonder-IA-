@@ -324,6 +324,45 @@ main button[data-hand]:disabled{cursor:default;touch-action:auto}
 }
 @media(max-width:760px){.felt.compact~main{flex-wrap:wrap;justify-content:center;overflow:visible}.felt.compact~main button{flex:0 0 22%}}
 @media(max-width:365px){body:has(.felt) h1{font-size:13px}body:has(.felt) #age{font-size:10px}}
+
+/* Les deux voisins encadrent le plan de table. */
+.felt.all .neighbors{grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.felt.all .neighbors>.far{grid-row:1;grid-column:span var(--span);min-width:0}
+.felt.all .neighbors>.direct{grid-row:2;grid-column:1/5;border-color:#dbb66a;background:#072824a6}
+.felt.all .neighbors>.direct:last-child{grid-column:9/13}
+.felt.all .neighbors>.chart{grid-row:2;grid-column:5/9;padding:0;border:0;background:none;display:grid;align-content:center}
+.felt:not(.all) .chart{display:none}
+.felt.all .neighbors>.far .identity{gap:4px}
+.felt.all .neighbors>.far .layout{margin:4px 0}
+.felt.all .neighbors>.far .identity small:empty{display:none}
+.felt.all .neighbors>.direct small{color:#ffda8b;font-size:10px}
+.ring{position:relative;width:100%;max-width:510px;margin:auto;height:clamp(170px,14vw,208px)}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ring line{stroke:#aac7b6;stroke-width:2;vector-effect:non-scaling-stroke}
+.ring line.own{stroke:#ffcf74;stroke-width:4}
+.ring button,.ring button:first-of-type:enabled{position:absolute;transform:translate(-50%,-50%);width:27%;margin:0;padding:6px 0;background:#102e32;color:#e4eeea;border:1px solid #76968c;border-radius:7px;font:600 clamp(11px,.96vw,14px) system-ui;line-height:1.15}
+.ring button.linked{border-color:#ffcf74;color:#ffde9d}
+.ring button.here,.ring button.here:first-of-type:enabled{background:#ffda90;color:#192425;border-color:#ffe8b1}
+.ring button:hover:enabled{outline:2px solid #fff}
+.ring button span{display:block;font:10px system-ui}
+.ring label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#e1c593;font:italic 15px Georgia;text-align:center;pointer-events:none}
+.sides{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
+.sides button,.sides button:first-of-type:enabled{width:50%;margin:0;background:#0a2328;color:#ffe0a4;font-size:14px}
+.sides span{display:block;font-size:11px;color:#bfceca}
+@media(max-width:1000px){
+ .felt.all .neighbors>.far{grid-column:span var(--smallspan);grid-row:auto}
+ .felt.all .neighbors>.direct{grid-row:var(--bottom);grid-column:1/7}
+ .felt.all .neighbors>.direct:last-child{grid-column:7/13}
+ .felt.all .neighbors>.chart{grid-row:1;grid-column:1/-1}
+ .ring{height:184px}.ring button,.ring button:first-of-type:enabled{font-size:clamp(10px,2.85vw,13px)}
+ .felt.all .neighbors>.direct small{display:block;font-size:9px}
+}
+@media(max-width:500px){
+ .felt.all .neighbors{gap:5px}
+ .felt.all .neighbors>.far .layout{min-height:28px}
+ .ring label{font-size:12px}
+ .sides button,.sides button:first-of-type:enabled{font-size:12px;padding:7px 2px}
+}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -732,9 +771,31 @@ function bury(p){
  p.level++
  p.buried.push(t+1)
 }
+function tablePlan(){
+ show(ring()+'<p>Chaque trait relie deux voisins. Les traits dorés indiquent vos deux partenaires de commerce et vos adversaires militaires. Sélectionnez une cité pour voir ses voisins.</p>')
+}
+function ring(){
+ // La position 0 est toujours celle du joueur local, même dans un salon.
+ const coords={
+  3:[[50,85],[84,19],[16,19]],
+  4:[[50,86],[84,48],[50,12],[16,48]],
+  5:[[50,86],[84,58],[67,12],[33,12],[16,58]],
+  6:[[50,86],[84,65],[84,30],[50,11],[16,30],[16,65]],
+  7:[[50,86],[84,65],[84,33],[67,10],[33,10],[16,33],[16,65]]
+ }[size]
+ const edges=coords.map(([x,y],i)=>{
+  const [u,v]=coords[(i+1)%size]
+  return `<line class="${i===0||i===size-1?'own':''}" x1="${x}%" y1="${y}%" x2="${u}%" y2="${v}%"/>`
+ }).join('')
+ return `<div class="ring" aria-label="Plan de table"><svg aria-hidden="true">${edges}</svg><label>Plan de<br>table</label>${players.map((p,i)=>{
+  const [x,y]=coords[i]
+  return `<button onclick="inspect(${i})" title="${p.n} · Voisins : ${near(p).map(q=>q.n).join(' et ')}" class="${i===0?'here':i===1||i===size-1?'linked':''}" style="left:${x}%;top:${y}%">${p.n}${i===0?'<span>VOUS</span>':''}</button>`
+ }).join('')}</div>`
+}
 function inspect(i){
  const p=players[i]
  show(`<h2>${p.n} · Face ${p.b?'B':'A'}</h2><img class="wide" src="${board(p.id,p.b?'B':'A')}" alt="${p.n}">
+ <div class="sides">${near(p).map((q,k)=>`<button onclick="inspect(${q.i})"><span>${k?(i?'À sa droite →':'À votre droite →'):(i?'← À sa gauche':'← À votre gauche')}</span>${q.n}${q.i===0?' · Vous':''}</button>`).join('')}</div>
  <p>${stats(p)}</p><b>Production</b> · ${stock(p)}
  <p>${costs(p).map((c,k)=>(k<p.level?'✓ ':'◇ ')+resources(c)+' → '+reward(p,k)).join('<br>')}</p>
  <div class="zoom">${p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="">${x.n}</button>`).join('')}</div><p>${detail(p)}</p>`)
@@ -751,7 +812,7 @@ function seat(i,animate){
   return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="${x.n}"></button>`).join('')}</div>`:''
  }).join('')
  return `<div class="seat ${i?'':'home'}">
- <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'EST →':i===size-1?'← OUEST':'CITÉ '+(i+1)}</small>${p.n} · ${face}${remote?(p.human?' · J'+p.seat:' · IA'):''}</button><span>${stats(p)}</span></div>
+ <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'VOTRE DROITE':i===size-1?'VOTRE GAUCHE':''}</small>${p.n} · ${face}${remote?(p.human?' · J'+p.seat:' · IA'):''}</button><span>${stats(p)}</span></div>
  <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
  <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
@@ -860,8 +921,8 @@ function render(animate=false){
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
  table.innerHTML=`<div class="felt ${overview?'all':''} ${compact?'compact':''}">
  <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
- <div class="neighbors" style="--cols:${size===5?2:Math.min(3,size-1)}">${players.slice(1).reverse().map(({i})=>'<div class="'+(i===1||i===size-1?'direct':'far')+'">'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
- <div class="centerline"><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Cliquez sur une merveille pour voir sa cité'}</div>
+ <div class="neighbors" style="--span:${12/Math.max(1,size-3)};--smallspan:${size===4?12:6};--bottom:${2+Math.ceil((size-3)/2)}"><div class="chart">${ring()}</div>${players.slice(1).reverse().map(({i})=>'<div class="'+(i===1||i===size-1?'direct':'far')+'">'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
+ <div class="centerline"><button onclick="tablePlan()">Plan</button><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Traits dorés · vos voisins'}</div>
  ${seat(0,animate)}
  </div>
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:

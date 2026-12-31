@@ -1,4 +1,13 @@
-# Seven Wonder IA
+# Seven Wonders IA
+
+[Télécharger le jeu HTML](https://github.com/Romain76160/Seven-Wonder-IA-/releases/download/html-v1/Seven-Wonders.html) · [Télécharger Docker](https://github.com/Romain76160/Seven-Wonder-IA-/releases/download/html-v1/Seven-Wonders-Docker.zip)
+
+Ouvre le fichier HTML dans ton navigateur pour jouer hors ligne avec Gizeh contre deux adversaires. Cette adaptation solo simplifiée est indépendante du [projet Kotlin multijoueur](seven-wonders-main/).
+
+Pour héberger le jeu avec le cookie SSO TeamAmour, suis le [guide Docker](seven-wonders-main/web/). Le SSO protège uniquement la version hébergée. Le fichier autonome est public. Les paramètres du SSO réel restent à vérifier.
+
+## Galerie initiale
+
 
 Projet expérimental pour comparer des agents dans un jeu de draft et de développement de cités.
 
@@ -8,4 +17,4 @@ Après toute modification du catalogue, lancer `python3 tools/check_assets.py` d
 
 Pour ajouter une illustration, placer le fichier dans assets/images et ajouter les champs file (chemin relatif à assets), source et licence à l’entrée correspondante. Vérifier les droits de diffusion avant publication. Réserver assets/local aux fichiers de travail exclus de Git.
 
-Ce premier lot contient uniquement des symboles génériques pour l’interface. Le moteur et les agents restent à développer.
+Ce premier lot contient uniquement des symboles génériques pour l’interface. 

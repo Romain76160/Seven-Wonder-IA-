@@ -6,6 +6,9 @@ html=(root/'jeu.html').read_text()
 def uri(p):
     return 'data:image/'+('png' if p.suffix=='.png' else 'jpeg')+';base64,'+base64.b64encode(p.read_bytes()).decode()
 images={p.stem:uri(p) for p in (assets/'cards').glob('*.png')}
+for token in (assets/'tokens').rglob('*.png'):
+    images['token/'+str(token.relative_to(assets/'tokens'))]=uri(token)
+html=html.replace("path+'tokens/'+file+'.png'", "images['token/'+file+'.png']")
 for age in range(1,4):
     name=f'cards/back/age{age}.png'
     html=html.replace('sw-ui/src/jsMain/resources/images/'+name,uri(assets/name))

@@ -70,6 +70,98 @@ dialog img.wide{width:100%;float:none;margin:0}
 .others:empty{display:none}.others button{padding:5px 10px;font-size:13px}
 select,input{font:inherit;background:#15313c;color:#fff;border:1px solid #8a9c9e;border-radius:6px;padding:10px;max-width:100%}
 #capacity{margin-right:12px}.room{max-width:540px;margin:5vh auto;text-align:center}.room li{list-style:none;padding:12px;border-bottom:1px solid #ffffff26;text-align:left}.room ul{padding:0}.room strong{font:30px Georgia;color:#ffdc91;letter-spacing:4px}
+
+/* Table et indicateurs */
+.felt{border:1px solid #ad8b54;border-radius:14px;padding:12px 16px;background:radial-gradient(ellipse at 50% 65%,#25615155,transparent 76%),repeating-linear-gradient(45deg,#103932 0 1px,#113b34 1px 3px);box-shadow:inset 0 0 50px #061a19,0 6px 24px #0005}
+.others{margin:0 auto 12px;gap:8px}
+.others button{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;background:#061f20a8;border-color:#ffe8b437;text-align:left}
+.others img{width:80px;border-radius:4px}
+.others b{display:block;color:#ffdfaa;font:17px Georgia}
+.neighbors{gap:20px}
+.neighbors>div{position:relative;padding:10px 12px 6px;background:#00171847;border-radius:10px;border:1px solid #e6d5aa30}
+.fan{position:absolute;top:52px;left:42%;right:3%;opacity:.9;pointer-events:none}
+.neighbors .fan button{max-width:22px}
+.neighbors .layout{margin:6px 0;grid-template-columns:37% 1fr}
+.neighbors .rack{position:relative}
+.neighbors .empty{background:#102e2a;border:none;visibility:hidden}
+.seat.home{max-width:none;display:grid;grid-template-columns:30% 1fr 24%;gap:6px 18px;align-items:center}
+.home .identity{grid-column:1/-1}
+.home .layout{display:contents}
+.home .land{grid-column:1}
+.home .move{grid-column:1/-1}
+.home .rack{gap:1.9%}
+.identity button{font-size:21px}
+.identity small{color:#a1cebc}
+.metrics,.metrics span,.tokens,.bundle,.front,.balance{display:inline-flex;align-items:center;gap:5px}
+.metrics{gap:14px;font-weight:600;color:#fff4d8;font-size:14px}
+.metrics img,.tokens img{float:none;margin:0;width:21px;height:21px;object-fit:contain;filter:drop-shadow(0 1px 2px #0005)}
+.bundle{gap:1px;background:#00171455;padding:2px;border-radius:18px;font-size:10px;color:#c8d2b7}
+.tokens{gap:3px;flex-wrap:wrap}
+.front{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-top:3px;min-height:26px}
+.front .tokens img{width:17px;height:17px}
+.balance{white-space:nowrap;color:#f4dfb8}
+.up{color:#9ff4bd}.down{color:#ffac93}
+.plan{font-size:13px;border-left:1px solid #dcbf7c55;padding-left:16px;line-height:1.5}
+.plan small{display:block;margin:4px 0 6px;letter-spacing:1.4px;font-size:10px}
+.plan hr{border:0;border-bottom:1px solid #ffe6aa26;padding:0}
+.centerline{margin:10px 0;font:italic 14px Georgia}
+.move:empty{display:none}
+.move{color:#f8d69c;font-size:12px}
+.felt~nav h2{font-size:21px;margin:0}
+.felt~main{max-width:1080px;gap:12px}
+.felt~main button{max-width:137px;line-height:1.5}
+.felt~main img{box-shadow:0 6px 10px #0009}
+.felt~main button:focus-visible{outline:2px solid #ffe7ab}
+#boardTools{display:flex;gap:8px;align-items:center}
+#boardTools button{font-size:13px;padding:7px 10px}
+#boardTools button[aria-pressed=true]{color:#ffdc91;border-color:#ffdc91}
+.felt.compact .neighbors .layout,.felt.compact .fan,.felt.compact .others img{display:none}
+.felt.compact .others button{padding:5px 10px}
+.felt.compact .others b{display:inline;font-size:14px}
+.felt.compact .neighbors .move{margin-top:5px}
+.fan{top:38px;right:9px;left:auto;width:95px;justify-content:end}
+.fan button{width:17%;margin:0 -4%}
+.neighbors .layout>div{padding-top:22px}
+.felt .home .empty{border-color:#e4d7b244;color:#ccddd2}
+@media(max-width:980px){
+ .seat.home{grid-template-columns:36% 1fr}
+ .plan{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;padding:0;flex-wrap:wrap}
+ .plan hr{display:none}.plan small{margin:0 0 4px}
+ .metrics{gap:8px;font-size:13px}
+ .neighbors .identity{display:grid}.fan{top:10px;right:14px}
+ .neighbors .layout>div{padding-top:0}
+ .others img{width:58px}.others button{gap:5px;font-size:11px;padding-right:6px}
+}
+@media(max-width:760px){
+ .felt{padding:7px}.neighbors{gap:6px}.neighbors>div{padding:6px}
+ .others{display:grid;grid-template-columns:repeat(2,1fr);margin-bottom:6px;gap:4px}
+ .others button{min-width:0;font-size:10px}.others b{font-size:14px}.others img{width:40%}
+ .fan{display:none}.identity button{font-size:17px;text-align:left}
+ .metrics{gap:6px;font-size:12px}.metrics span{gap:2px}.metrics img,.front .tokens img{width:15px;height:15px}
+ .neighbors .identity{display:flex}.neighbors .identity small{font-size:9px}
+ .front{flex-direction:column;align-items:start;font-size:11px}
+ .seat.home{gap:6px;grid-template-columns:40% 1fr}.home .identity{gap:5px}
+ .plan{font-size:12px}.plan .tokens img{width:17px;height:17px}
+ .centerline{font-size:12px}.felt~main{gap:7px}.felt~main button{font-size:11px}
+ body:has(.felt) header{display:grid;grid-template-columns:1fr auto}
+ body:has(.felt) h1{font-size:18px}
+ body:has(.felt) #age{grid-row:2;grid-column:1/-1;text-align:center;padding-bottom:5px}
+ #boardTools button{font-size:12px;padding:6px}
+ .felt~nav{flex-wrap:wrap}
+}
+body:not(:has(.felt)) #compact{display:none}
+
+.centerline button{background:#0b2b26;border-color:#ad8b54;color:#ffdea0;font:14px Georgia;padding:6px 12px}
+.leaders button,.leaders button:first-of-type:enabled{color:#f2e7cb;background:#142e36;display:grid;align-items:center;grid-template-columns:24% 1fr auto;gap:8px;text-align:left;padding:5px 9px 5px 5px}
+.leaders button:hover:enabled{border-color:#ffda8d}.leaders button img{width:100%;margin:0;float:none;border-radius:4px}
+.leaders strong{color:#ffdc91}
+.felt.compact~main button{max-width:106px}
+@media(max-width:760px){
+ .felt.compact~main{flex-wrap:nowrap;overflow-x:auto;justify-content:start;padding:9px 1px;scroll-snap-type:x proximity}
+ .felt.compact~main button{flex:0 0 25%;scroll-snap-align:start}
+ .centerline{gap:5px;font-size:11px;text-align:center}.centerline button{font-size:13px;padding:7px}
+}
+@media(max-width:380px){body:has(.felt) h1{font-size:15px}#boardTools{gap:4px}#boardTools button{font-size:11px;padding:6px 4px}}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -448,7 +540,7 @@ function advance(){
 function show(html){
  modal.innerHTML=html+'<button onclick="modal.close()">Fermer</button>';modal.showModal()
 }
-function help(){show(`<h2>Comment jouer</h2>Clique sur une carte posée pour lire son effet ou sur une merveille pour voir toutes ses cartes. Les nouvelles poses sont entourées de doré. Les cités sont tirées au sort sans doublon. Avant de jouer, retourne ta merveille pour comparer les faces. Les bots jouent face A. Le pouvoir scientifique de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec des guildes fixes selon la taille de la table.</p><button onclick="lobby()">Menu des cités</button>`)}
+function help(){show(`<h2>Comment jouer</h2>Les ressources sous chaque voisin sont disponibles au commerce. Une barre oblique indique un choix. Avance et retard comparent tes boucliers aux siens. Clique sur une carte posée pour lire son effet ou sur une merveille pour voir toutes ses cartes. Les nouvelles poses sont entourées de doré. Les cités sont tirées au sort sans doublon. Avant de jouer, retourne ta merveille pour comparer les faces. Les bots jouent face A. Le pouvoir scientifique de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec des guildes fixes selon la taille de la table.</p><button onclick="lobby()">Menu des cités</button>`)}
 const backs=['sw-ui/src/jsMain/resources/images/cards/back/age1.png','sw-ui/src/jsMain/resources/images/cards/back/age2.png','sw-ui/src/jsMain/resources/images/cards/back/age3.png']
 function bury(p){
  p.level++
@@ -477,7 +569,7 @@ function seat(i,animate){
  <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
  <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
- <div class="move">${p.move||''}</div></div>`
+ ${supply(p)}<div class="move">${p.move||''}</div></div>`
 }
 function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
 function caption(p,x){
@@ -492,20 +584,55 @@ function choose(k){
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
  show(`<img src="${path}cards/${x.id}.png"><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire · '+cost(z),'Merveille · '+cost(z),'Vendre · +3 pièces','Olympie · Construire gratuitement'][i]}</button>`).join('')}`)
 }
-const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/${costs(p).length}　 ★ ${total(p)} pts`
-const stock=p=>(production(p)+(p.id===3&&p.level>=(p.b?1:2)?(p.b&&p.level>=2?' BPAM VYT':''):'')).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
+const icon=(file,label)=>`<img src="${path+'tokens/'+file+'.png'}" title="${label}" alt="${label}">`
+const stats=p=>`<span class="metrics"><span>${icon('coin','Pièces')}${p.gold}</span><span>${icon('military/shield','Boucliers')}${shields(p)}</span><span title="Étapes construites">◆ ${p.level}/${costs(p).length}</span><span>${icon('laurel-blue','Points')}${total(p)}</span></span>`
+const materials={B:'wood',P:'stone',A:'clay',M:'ore',V:'glass',Y:'papyrus',T:'loom'}
+function groups(p,trade=false){
+ const list=production(p).trim().split(' ')
+ if(!trade){
+  if(p.id===3&&p.level>=(p.b?1:2))list.push('BPAM')
+  if(p.id===3&&p.b&&p.level>=2)list.push('VYT')
+  for(const x of p.cards)if(['forum','caravansery'].includes(x.id))list.push(x.e)
+ }
+ return list
+}
+const stock=p=>groups(p).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
+const tokens=list=>`<span class="tokens">${list.map(r=>`<span class="bundle">${[...r].map(c=>icon('resources/'+materials[c],names[c])).join('/')}</span>`).join('')}</span>`
+function supply(p){
+ if(p.i){
+  const gap=shields(players[0])-shields(p)
+  return `<div class="front"><span title="Ressources à acheter">${tokens(groups(p,true))}</span><span class="balance ${gap>0?'up':gap<0?'down':''}" title="Vos boucliers moins les siens">${gap>0?'Avance +'+gap:gap<0?'Retard −'+(-gap):'Égalité'} ⚔</span></div>`
+ }
+ const cost=costs(p)[p.level],pay=price(p,cost)
+ return `<div class="plan"><div><small>PRODUCTION</small>${tokens(groups(p))}</div><hr><div>${cost?`<small>ÉTAPE ${p.level+1} · ${pay?pay[0]?pay[0]+' PIÈCE(S)':'GRATUITE':'INDISPONIBLE'}</small>${tokens([...cost])}<br>${reward(p,p.level)}`:'<b>◆ Merveille achevée</b>'}</div></div>`
+}
+let compact=false
+function standings(){
+ const sorted=players.slice().sort((a,b)=>total(b)-total(a)||b.gold-a.gold)
+ show(`<h2>${t===18?'Résultats':'Classement provisoire'}</h2><p>Choisissez une cité pour voir ses cartes et le détail des points.</p>
+ <div class="leaders">${sorted.map(p=>`<button onclick="inspect(${p.i})"><img src="${board(p.id,p.b?'B':'A')}" alt=""><span>${p.n}${p.i===0?' · Vous':''}</span><strong>${total(p)} pts</strong></button>`).join('')}</div>`)
+}
+function toggleBoard(){
+ compact=!compact
+ document.querySelector('.felt').classList.toggle('compact',compact)
+ const btn=document.querySelector('#compact')
+ btn.setAttribute('aria-pressed',compact)
+ btn.textContent=compact?'Vue complète':'Vue compacte'
+}
 function render(animate=false){
  if(replaying)return
+ const rules=document.querySelector('header button:last-child')
+ if(!document.getElementById('boardTools'))rules.outerHTML=`<div id="boardTools"><button id="compact" aria-pressed="${compact}" onclick="toggleBoard()">${compact?'Vue complète':'Vue compacte'}</button>${rules.outerHTML}</div>`
  const status=remote?'Salon '+remote.code:save()
  let p=players[0],end=t===18
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
- table.innerHTML=`<div class="felt">
- <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})">${q.n}${remote?(q.human?' · J'+q.seat:' · IA'):''} · ★ ${total(q)}</button>`).join('')}</div>
+ table.innerHTML=`<div class="felt ${compact?'compact':''}">
+ <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
  <div class="neighbors">${[size-1,1].map(i=>'<div>'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
- <div class="centerline">${t?'Dernières poses en doré':'Cliquez sur une merveille pour voir sa cité'}</div>
+ <div class="centerline"><button onclick="standings()">Classement · ${size} cités</button>${t?'Dernières cartes en doré':'Cliquez sur une merveille pour voir sa cité'}</div>
  ${seat(0,animate)}
- <div class="supply"><span><b>Production</b> · ${stock(p)}</span><span>${p.level<costs(p).length?'Étape suivante · '+resources(costs(p)[p.level])+' → '+reward(p,p.level):'Merveille achevée'}</span></div></div>
+ </div>
  ${end?`<nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav>${ranking.map(q=>'<p><b>'+q.n+' · '+total(q)+' pts</b><br>'+detail(q)+'</p>').join('')}`:
  `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Choisissez une action"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`

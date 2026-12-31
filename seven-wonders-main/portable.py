@@ -6,7 +6,7 @@ html=(root/'jeu.html').read_text()
 def uri(p):
     return 'data:image/'+('png' if p.suffix=='.png' else 'jpeg')+';base64,'+base64.b64encode(p.read_bytes()).decode()
 images={p.stem:uri(p) for p in (assets/'cards').glob('*.png')}
-for city in ['gizah','rhodos','ephesos']:
+for city in ['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']:
     images[city]=uri(assets/'wonders'/(city+'A.png'))
 html=html.replace("path+'wonders/'+boards[id]+'A.png'", "images[boards[id]]")
 for name in ['backgrounds/zeus-temple.jpg']:

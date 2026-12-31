@@ -5,13 +5,13 @@
 
 #lobby{text-align:center;padding:6vh 0}#lobby h2{font-size:clamp(29px,4vw,48px);margin:14px 0 30px}
 #choices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:25px 0}
-#choices button{overflow:hidden;padding:0 0 20px;text-align:left;background:#102732}
+#choices .tile{border-radius:12px;overflow:hidden;padding:0 0 20px;text-align:left;background:#102732}
 #choices img{width:100%;display:block;margin-bottom:18px}
 #choices span,#choices small{display:block;margin:8px 16px}
 #choices strong{display:block;font:28px Georgia;margin:10px 16px}
 .gold{background:#ffcf80;color:#142532;padding:14px 24px}.gold:hover:enabled{color:black;background:#ffe4ae}
 #save{font-size:13px;color:#afd5ca}dialog{overflow-wrap:anywhere}
-@media(max-width:720px){#choices{grid-template-columns:1fr}#choices img{width:44%;float:left;margin:0 13px 10px 0}#choices button{padding:0;font-size:13px}#choices strong{font-size:20px}#lobby{padding:16px 0}main{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){#choices{grid-template-columns:1fr}#choices img{width:44%;float:left;margin:0 13px 10px 0}#choices .tile{padding:0;font-size:13px}#choices strong{font-size:20px}#lobby{padding:16px 0}main{grid-template-columns:repeat(3,1fr)}}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -85,7 +85,7 @@ function parse(line){
  let [id,n,c,e,links='']=line.split(' ')
  return {id,n:n.replaceAll('_',' '),c:c==='-'?'':c,e,links:links.split(',')}
 }
-const labels=['Gizeh','Rhodes','Éphèse'],stages=[['PP','BBB','PPPP'],['BB','AAA','MMMM'],['PP','BB','YY']]
+const labels=['Gizeh','Rhodes','Éphèse','Alexandrie','Babylone','Halicarnasse','Olympie'],stages=[['PP','BBB','PPPP'],['BB','AAA','MMMM'],['PP','BB','YY'],['PP','MM','VV'],['AA','BBB','AAAA'],['AA','MMM','TT'],['BB','PP','MM']]
 const names={P:'pierre',M:'minerai',A:'argile',B:'bois',V:'verre',T:'tissu',Y:'papyrus',1:'1 pièce'}
 const resources=s=>[...s].map(x=>names[x]).join(' + ')||'Gratuit'
 const guild={PB:'brune',PG:'grise',PJ:'jaune',Vg:'rouge',Pg:'verte'}
@@ -103,10 +103,15 @@ function effect(e){
  (e.includes('!')?e.length+' bouclier(s)':+e?e+' points':resources(e.replace('+','')).replaceAll(' + ',e.includes('+')?' + ':' ou '))
 }
 let players,hands,t,msg,cities,seed,record,replaying=false
-const boards=['gizah','rhodos','ephesos']
-const perks=['5 points','2 boucliers','9 pièces']
+const boards=['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']
+const perks=['5 points','2 boucliers','9 pièces','Une matière première au choix','Un symbole scientifique au choix','Une carte de la défausse','Une construction gratuite par âge']
 const board=id=>path+'wonders/'+boards[id]+'A.png'
-const key='seven.solo.v2'
+const key='seven.solo.v3'
+let discard,waiting
+function draw(){
+ const pool=labels.map((_,i)=>i)
+ return [0,1,2].map(()=>pool.splice(Math.floor(random()*pool.length),1)[0])
+}
 function random(){
  seed=(Math.imul(seed,1664525)+1013904223)>>>0
  return seed/4294967296
@@ -114,9 +119,9 @@ function random(){
 function readSave(){
  try{
   const r=JSON.parse(localStorage.getItem(key))
-  if(r && [0,1,2].includes(r.city) && Number.isInteger(r.seed) &&
+  if(r && Number.isInteger(r.city) && labels[r.city] && Number.isInteger(r.seed) &&
      Array.isArray(r.moves) && r.moves.length<18 &&
-     r.moves.every(m=>Array.isArray(m)&&m.length===2&&m.every(Number.isInteger)))return r
+     r.moves.every(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isInteger)))return r
  }catch{}
 }
 function save(){
@@ -128,10 +133,12 @@ function resume(){
  if(!r)return lobby()
  replaying=true
  try{
-  start(r.city,r.seed)
-  for(const [k,a] of r.moves){
-   if(!hands[0][k]||![0,1,2].includes(a)||!options(players[0],hands[0][k])[a])throw Error()
+  start(r.seed)
+  for(const [k,a,pick] of r.moves){
+   if(!hands[0][k]||![0,1,2,3].includes(a)||!options(players[0],hands[0][k])[a])throw Error()
    play(k,a)
+   if(waiting && pick>=0)recover(pick)
+   if(waiting)throw Error()
   }
   replaying=false
   render()
@@ -141,30 +148,34 @@ function lobby(){
  modal.close()
  const r=readSave()
  age.textContent='Solo · 2 adversaires'
- table.innerHTML=`<div id="lobby"><small>PARTIE LOCALE · 18 TOURS</small><h2>Choisissez votre cité</h2>
- ${r?`<button class="gold" onclick="resume()">Reprendre · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button><p>Choisir une nouvelle cité remplacera cette partie.</p>`:''}
- <div id="choices">${labels.map((n,id)=>`<button onclick="newGame(${id})"><img src="${board(id)}" alt=""><small>${['PRESTIGE','ARMÉE','COMMERCE'][id]}</small><strong>${n}</strong><span>Départ · ${names['PMV'[id]]}</span><span>Étape II · ${perks[id]}</span></button>`).join('')}</div>
+ table.innerHTML=`<div id="lobby"><small>PARTIE LOCALE · 18 TOURS</small><h2>Les sept cités</h2>
+ ${r?`<button class="gold" onclick="resume()">Reprendre · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button><p>Un nouveau tirage remplacera cette partie.</p>`:''}
+ <button class="gold" onclick="newGame()">Tirer les trois cités au sort</button><p>Une cité différente pour vous et chacun de vos deux adversaires.</p>
+ <div id="choices">${labels.map((n,id)=>`<div class="tile"><img src="${board(id)}" alt=""><small>FACE A</small><strong>${n}</strong><span>Départ · ${names['PMYVATB'[id]]}</span><span>Étape II · ${perks[id]}</span></div>`).join('')}</div>
  Trois âges pour bâtir votre merveille et obtenir le meilleur score.</div>`
 }
-function newGame(id){
- if(!readSave()||confirm('Remplacer la partie sauvegardée ?'))start(id)
+function newGame(){
+ if(!readSave()||confirm('Remplacer la partie sauvegardée ?'))start()
 }
 const by=(p,k)=>p.cards.filter(x=>color(x.e)===k).length
 const has=(p,e)=>p.cards.some(x=>x.e===e)
 const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1&&p.level>=2?2:0)
 function scores(p){
  let science=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
- return [p.cards.reduce((s,x)=>s+(+x.e||0),0),[0,3,p.id?3:8,p.id?10:15][p.level],science.reduce((s,n)=>s+n*n,0)+7*Math.min(...science),p.war,Math.floor(p.gold/3),bonus(p),p.cards.reduce((s,x)=>s+players.reduce((v,q)=>v+(q===p?0:by(q,guild[x.e])),0)*(x.e==='PG'?2:1),0)]
+ const evaluate=v=>v.reduce((sum,n)=>sum+n*n,0)+7*Math.min(...v)
+ const sciencePoints=p.id===4&&p.level>=2?Math.max(...science.map((_,i)=>evaluate(science.map((n,j)=>n+Number(i===j))))):evaluate(science)
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),p.cards.reduce((s,x)=>s+players.reduce((v,q)=>v+(q===p?0:by(q,guild[x.e])),0)*(x.e==='PG'?2:1),0)]
 }
 const total=p=>scores(p).reduce((a,b)=>a+b)
 function bonus(p){return +has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
-function production(p){return ['P','M','V'][p.id]+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
+function production(p){return 'PMYVATB'[p.id]+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
 function price(p,c){
  if(c==null)return null
  if(c==='1')return p.gold?[1,0,0,0]:null
  let pools=[]
  for(let q of players){
  let list=production(q).trim().split(' ')
+ if(q===p&&p.id===3&&p.level>=2)list.push('BPAM')
  if(q===p)for(let x of p.cards)if(['forum','caravansery'].includes(x.id))list.push(x.e)
  for(let r of list)pools.push([r,q.i])
  }
@@ -184,42 +195,80 @@ function price(p,c){
 }
 function options(p,x){
  let dup=p.cards.some(y=>y.id===x.id),free=p.cards.some(y=>x.links.includes(y.id))
- return [dup?null:price(p,free?'':x.c),price(p,stages[p.id][p.level]),[0,0,0,0]]
+ const olympia=p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
+ return [dup?null:price(p,free?'':x.c),price(p,stages[p.id][p.level]),[0,0,0,0],olympia?[0,0,0,0]:null]
 }
 function deal(){
  let cards=decks[t/6].split('\n').map(parse)
  hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(random()*cards.length),1)[0]))
 }
-function start(city=0,initial=crypto.getRandomValues(new Uint32Array(1))[0]){
+function start(initial=crypto.getRandomValues(new Uint32Array(1))[0]){
  seed=initial
- record={city,seed,moves:[]}
- cities=labels.map((_,i)=>labels[(city+i)%3])
- modal.close();t=0;msg='Choisis une carte pour voir les actions possibles.'
- players=cities.map((n,i)=>({n,i,id:(i+city)%3,cards:[],level:0,gold:3,war:0}))
+ const ids=draw()
+ record={city:ids[0],seed:initial,moves:[]}
+ discard=[];waiting=null
+ cities=ids.map(id=>labels[id])
+ modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et '+cities[2]+'.'
+ players=cities.map((n,i)=>({n,i,id:ids[i],cards:[],level:0,gold:3,war:0}))
  deal();render()
 }
 function play(index,a){
+ if(waiting)return
  let moves=players.map((p,i)=>{
  let k=i?Math.floor(random()*hands[i].length):index
  let x=hands[i][k],opts=options(p,x)
  let action=i?(opts[1]&&random()<.3?1:opts[0]?0:opts[1]?1:2):a
+ if(i&&action===2&&opts[3])action=3
  return {x,k,action,pay:opts[action]}
  })
  if(!moves[0].pay)return
- record.moves.push([index,a])
+ record.moves.push([index,a,-1])
  modal.close()
  msg=moves.map(({x,k,action,pay},i)=>{
  let p=players[i];hands[i].splice(k,1);p.gold-=pay[0]
  players.forEach(q=>q.gold+=pay[q.i+1])
- if(action===0)p.cards.push(x)
+ if(action===3)p.used=Math.floor(t/6)
+ if(action===0||action===3)p.cards.push(x)
  if(action===1&&++p.level===2&&p.id===2)p.gold+=9
- if(action===2)p.gold+=3
- return p.n+' · '+[x.n,'étape '+p.level,'vente +3'][action]
+ if(action===2){p.gold+=3;discard.push(x)}
+ return p.n+' · '+[x.n,'étape '+p.level,'vente +3',x.n+' (offert)'][action]
  }).join('　 /　 ')
- moves.forEach(({x,action},i)=>{
- let p=players[i]
- if(!action)p.gold+=({vigne:players.reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
- })
+ if(t%6===5)discard.push(...hands.flat())
+ const owner=players.find(p=>p.id===5&&p.level===2&&moves[p.i].action===1)
+ if(owner){
+  const choices=discard.filter(x=>!owner.cards.some(c=>c.id===x.id))
+  if(choices.length){
+   waiting={owner,choices,moves}
+   if(owner.i)return recover(Math.floor(random()*choices.length))
+   if(!replaying){
+    modal.innerHTML='<h2>Halicarnasse</h2>Construisez une carte défaussée gratuitement.'+choices.map((x,i)=>`<button onclick="recover(${i})">${x.n} · ${effect(x.e)}</button>`).join('')
+    modal.showModal()
+   }
+   return
+  }
+  msg+=' · Aucune carte récupérable'
+ }
+ finish(moves)
+}
+modal.oncancel=e=>{if(waiting)e.preventDefault()}
+function recover(i){
+ const {owner,choices,moves}=waiting
+ const x=choices[i]
+ if(!x)throw Error('Choix invalide')
+ discard.splice(discard.indexOf(x),1)
+ owner.cards.push(x)
+ if(!owner.i)record.moves.at(-1)[2]=i
+ msg+=' · Halicarnasse récupère '+x.n
+ waiting=null
+ modal.close()
+ finish(moves,owner,x)
+}
+function income(p,x){
+ p.gold+=({vigne:players.reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
+}
+function finish(moves,owner,extra){
+ moves.forEach(({x,action},i)=>{if(action===0||action===3)income(players[i],x)})
+ if(extra)income(owner,extra)
  t++
  if(t%6===0){
  for(let p of players)for(let q of players)p.war+=shields(p)>shields(q)?t/3-1:shields(p)<shields(q)?-1:0
@@ -231,24 +280,25 @@ function play(index,a){
 function show(html){
  modal.innerHTML=html+'<button onclick="modal.close()">Fermer</button>';modal.showModal()
 }
-function help(){show(`<h2>Comment jouer</h2>Choisis Gizeh, Rhodes ou Éphèse. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Choix des cités</button>`)}
+function help(){show(`<h2>Comment jouer</h2>Trois des sept cités sont tirées au sort sans doublon. Le pouvoir de la deuxième étape de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Menu des cités</button>`)}
 function inspect(i){
  let p=players[i]
  show('<h2>'+p.n+'</h2>'+stats(p)+'<p>'+stock(p)+'</p>'+p.cards.map(x=>'<p><b>'+x.n+'</b> · '+effect(x.e)+'</p>').join('')+'<hr>'+detail(p))
 }
 function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
 function caption(p,x){
- const [build,stage]=options(p,x)
+ const [build,stage,,gift]=options(p,x)
+ if(gift&&(!build||build[0]))return "<em>Offert · Olympie</em>"
  if(build)return '<em>'+(build[0]?build[0]+' ●':'Gratuit')+'</em>'
  return stage?'<b>Étape possible</b>':'Vente seule'
 }
 function choose(k){
  let p=players[0],x=hands[0][k],opts=options(p,x)
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
- show(`<img src="${path}cards/${x.id}.png"><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.map((z,i)=>`<button ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire · '+cost(z),'Merveille · '+cost(z),'Vendre · +3 pièces'][i]}</button>`).join('')}`)
+ show(`<img src="${path}cards/${x.id}.png"><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire · '+cost(z),'Merveille · '+cost(z),'Vendre · +3 pièces','Olympie · Construire gratuitement'][i]}</button>`).join('')}`)
 }
 const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/3　 ★ ${total(p)} pts`
-const stock=p=>production(p).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
+const stock=p=>(production(p)+(p.id===3&&p.level>=2?' BPAM':'')).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
 function render(){
  if(replaying)return
  const status=save()
@@ -256,7 +306,7 @@ function render(){
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
  table.innerHTML=`<section>${[2,1].map(i=>`<button onclick="inspect(${i})"><small>${i===2?'← OUEST':'EST →'} · AUTO</small><h3>${cities[i]}</h3>${stats(players[i])}</button>`).join('')}</section>
- <article><img src="${board(p.id)}" alt="${p.n}"><aside><small>VOTRE CITÉ</small><h2>${p.n}</h2>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<3?'Étape suivante · '+resources(stages[p.id][p.level])+' → '+['3 points',perks[p.id],'7 points'][p.level]:'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
+ <article><img src="${board(p.id)}" alt="${p.n}"><aside><small>VOTRE CITÉ</small><h2>${p.n}</h2><div>Étape II · ${perks[p.id]}</div>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<3?'Étape suivante · '+resources(stages[p.id][p.level])+' → '+['3 points',perks[p.id],'7 points'][p.level]:'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
  ${end?`<nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav>${ranking.map(q=>'<p><b>'+q.n+' · '+total(q)+' pts</b><br>'+detail(q)+'</p>').join('')}`:
  `<nav><h2>Votre main</h2><span>${hands[0].length} cartes · Choisissez une action</span></nav><main>${hands[0].map((x,k)=>`<button onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`

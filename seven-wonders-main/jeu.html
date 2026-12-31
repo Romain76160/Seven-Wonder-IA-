@@ -105,7 +105,38 @@ function effect(e){
 let players,hands,t,msg,cities,seed,record,replaying=false
 const boards=['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']
 const perks=['5 points','2 boucliers','9 pièces','Une matière première au choix','Un symbole scientifique au choix','Une carte de la défausse','Une construction gratuite par âge']
-const board=id=>path+'wonders/'+boards[id]+'A.png'
+const board=(id,face='A')=>path+'wonders/'+boards[id]+face+'.png'
+const costsB=[['BB','PPP','AAA','PPPPY'],['PPP','MMMM'],['PP','BB','VYT'],['AA','BB','PPP'],['AT','BBV','AAAY'],['MM','AAA','VYT'],['BB','PP','MMT']]
+const pointsB=[[3,5,5,7],[3,4],[2,3,5],[0,0,7],[3,0,0],[2,1,0],[0,5,0]]
+const powersB=[[],['3 pièces et 1 bouclier','4 pièces et 1 bouclier'],Array(3).fill('4 pièces'),
+ ['Une matière première au choix','Un produit manufacturé au choix'],
+ [null,'Jouer la dernière carte de chaque âge','Un symbole scientifique au choix'],
+ Array(3).fill('Construire depuis la défausse'),
+ ['Matières premières à 1 pièce',null,'Copier la meilleure guilde voisine']]
+const costs=p=>(p.b?costsB:stages)[p.id]
+function reward(p,i){
+ if(!p.b)return ['3 points',perks[p.id],'7 points'][i]
+ const pts=pointsB[p.id][i]
+ return [pts&&pts+' pts',powersB[p.id][i]].filter(Boolean).join(' + ')
+}
+function preview(initial,b=false){
+ seed=initial
+ const id=draw()[0],p={id,b},face=b?'B':'A'
+ age.textContent='Préparation · Face '+face
+ table.innerHTML=`<nav><h2>${labels[id]} · Face ${face}</h2><button onclick="lobby()">Menu</button></nav>
+ <article><img src="${board(id,face)}" alt="${labels[id]} face ${face}"><aside><small>VOTRE MERVEILLE</small>
+ <p>Départ · ${names['PMYVATB'[id]]}</p>
+ ${costs(p).map((c,i)=>`<p><b>${i+1} · ${resources(c)}</b><br>${reward(p,i)}</p>`).join('')}</aside></article>
+ <nav><button id="flip" onclick="preview(${initial},${!b})">↻ Retourner · Face ${b?'A':'B'}</button>
+ <button class="gold" onclick="start(${initial},${b})">Jouer face ${face}</button></nav>
+ <p>Le choix est définitif pour cette partie.</p>`
+}
+function copied(p){
+ if(!p.b||p.id!==6||p.level<3)return 0
+ const neighbours=players.filter(q=>q!==p)
+ return Math.max(0,...neighbours.flatMap(q=>q.cards).filter(x=>guild[x.e]).map(x=>
+ neighbours.reduce((a,q)=>a+by(q,guild[x.e]),0)*(x.e==='PG'?2:1)))
+}
 const key='seven.solo.v3'
 let discard,waiting
 function draw(){
@@ -133,11 +164,12 @@ function resume(){
  if(!r)return lobby()
  replaying=true
  try{
-  start(r.seed)
+  start(r.seed,r.b===true)
   for(const [k,a,pick] of r.moves){
    if(!hands[0][k]||![0,1,2,3].includes(a)||!options(players[0],hands[0][k])[a])throw Error()
    play(k,a)
-   if(waiting && pick>=0)recover(pick)
+   if(waiting?.last)lastCard(pick)
+   else if(waiting && pick>=0)recover(pick)
    if(waiting)throw Error()
   }
   replaying=false
@@ -155,16 +187,16 @@ function lobby(){
  Trois âges pour bâtir votre merveille et obtenir le meilleur score.</div>`
 }
 function newGame(){
- if(!readSave()||confirm('Remplacer la partie sauvegardée ?'))start()
+ if(!readSave()||confirm('Remplacer la partie sauvegardée ?'))preview(crypto.getRandomValues(new Uint32Array(1))[0])
 }
 const by=(p,k)=>p.cards.filter(x=>color(x.e)===k).length
 const has=(p,e)=>p.cards.some(x=>x.e===e)
-const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1&&p.level>=2?2:0)
+const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1?(p.b?p.level:p.level>=2?2:0):0)
 function scores(p){
  let science=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
  const evaluate=v=>v.reduce((sum,n)=>sum+n*n,0)+7*Math.min(...v)
- const sciencePoints=p.id===4&&p.level>=2?Math.max(...science.map((_,i)=>evaluate(science.map((n,j)=>n+Number(i===j))))):evaluate(science)
- return [p.cards.reduce((s,x)=>s+(+x.e||0),0),[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),p.cards.reduce((s,x)=>s+players.reduce((v,q)=>v+(q===p?0:by(q,guild[x.e])),0)*(x.e==='PG'?2:1),0)]
+ const sciencePoints=p.id===4&&p.level>=(p.b?3:2)?Math.max(...science.map((_,i)=>evaluate(science.map((n,j)=>n+Number(i===j))))):evaluate(science)
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?pointsB[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+players.reduce((v,q)=>v+(q===p?0:by(q,guild[x.e])),0)*(x.e==='PG'?2:1),0)]
 }
 const total=p=>scores(p).reduce((a,b)=>a+b)
 function bonus(p){return +has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
@@ -175,7 +207,8 @@ function price(p,c){
  let pools=[]
  for(let q of players){
  let list=production(q).trim().split(' ')
- if(q===p&&p.id===3&&p.level>=2)list.push('BPAM')
+ if(q===p&&p.id===3&&p.level>=(p.b?1:2))list.push('BPAM')
+ if(q===p&&p.b&&p.id===3&&p.level>=2)list.push('VYT')
  if(q===p)for(let x of p.cards)if(['forum','caravansery'].includes(x.id))list.push(x.e)
  for(let r of list)pools.push([r,q.i])
  }
@@ -187,7 +220,7 @@ function price(p,c){
  pools.forEach(([r,j],k)=>{
  if(!r.includes(c[i])||seen.has(r+j))return
  seen.add(r+j)
- let cost=j===p.i?0:has(p,'VYT'.includes(c[i])?'marché':j===(p.i+1)%3?'est':'ouest')?1:2
+ let cost=j===p.i?0:p.b&&p.id===6&&p.level>=1&&"BPAM".includes(c[i])?1:has(p,'VYT'.includes(c[i])?'marché':j===(p.i+1)%3?'est':'ouest')?1:2
  pools[k][0]='';paid[0]+=cost;paid[j+1]+=cost;search(i+1);paid[0]-=cost;paid[j+1]-=cost;pools[k][0]=r
  })
  }
@@ -195,21 +228,21 @@ function price(p,c){
 }
 function options(p,x){
  let dup=p.cards.some(y=>y.id===x.id),free=p.cards.some(y=>x.links.includes(y.id))
- const olympia=p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
- return [dup?null:price(p,free?'':x.c),price(p,stages[p.id][p.level]),[0,0,0,0],olympia?[0,0,0,0]:null]
+ const olympia=!p.b&&p.id===6&&p.level>=2&&p.used!==Math.floor(t/6)&&!dup
+ return [dup?null:price(p,free?'':x.c),price(p,costs(p)[p.level]),[0,0,0,0],olympia?[0,0,0,0]:null]
 }
 function deal(){
  let cards=decks[t/6].split('\n').map(parse)
  hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(random()*cards.length),1)[0]))
 }
-function start(initial=crypto.getRandomValues(new Uint32Array(1))[0]){
+function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false){
  seed=initial
  const ids=draw()
- record={city:ids[0],seed:initial,moves:[]}
+ record={b,city:ids[0],seed:initial,moves:[]}
  discard=[];waiting=null
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et '+cities[2]+'.'
- players=cities.map((n,i)=>({n,i,id:ids[i],cards:[],level:0,gold:3,war:0}))
+ players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,cards:[],level:0,gold:3,war:0}))
  deal();render()
 }
 function play(index,a){
@@ -229,12 +262,16 @@ function play(index,a){
  players.forEach(q=>q.gold+=pay[q.i+1])
  if(action===3)p.used=Math.floor(t/6)
  if(action===0||action===3)p.cards.push(x)
- if(action===1&&++p.level===2&&p.id===2)p.gold+=9
+ if(action===1){
+  p.level++
+  if(p.id===2)p.gold+=p.b?4:p.level===2?9:0
+  if(p.b&&p.id===1)p.gold+=p.level===1?3:4
+ }
  if(action===2){p.gold+=3;discard.push(x)}
  return p.n+' · '+[x.n,'étape '+p.level,'vente +3',x.n+' (offert)'][action]
  }).join('　 /　 ')
- if(t%6===5)discard.push(...hands.flat())
- const owner=players.find(p=>p.id===5&&p.level===2&&moves[p.i].action===1)
+ if(t%6===5)discard.push(...hands.slice(lastPower()?1:0).flat())
+ const owner=players.find(p=>p.id===5&&(p.b||p.level===2)&&moves[p.i].action===1)
  if(owner){
   const choices=discard.filter(x=>!owner.cards.some(c=>c.id===x.id))
   if(choices.length){
@@ -269,6 +306,33 @@ function income(p,x){
 function finish(moves,owner,extra){
  moves.forEach(({x,action},i)=>{if(action===0||action===3)income(players[i],x)})
  if(extra)income(owner,extra)
+ if(t%6===5&&lastPower()){
+  const x=hands[0][0]
+  waiting={last:true}
+  if(!replaying){
+   modal.innerHTML=`<h2>Babylone · Dernière carte</h2><img src="${path}cards/${x.id}.png"><b>${x.n}</b><p>${effect(x.e)}</p><hr>`+
+   options(players[0],x).slice(0,3).map((z,i)=>`<button ${z?'':'disabled'} onclick="lastCard(${i})">${['Construire','Merveille','Vendre · +3 pièces'][i]}${z&&i<2?' · '+z[0]+' pièce(s)':''}</button>`).join('')
+   modal.showModal()
+  }
+  return
+ }
+ advance()
+}
+function lastPower(){return players[0].b&&players[0].id===4&&players[0].level>=2}
+function lastCard(a){
+ const p=players[0],x=hands[0][0],pay=options(p,x)[a]
+ if(!pay)throw Error('Dernière carte invalide')
+ record.moves.at(-1)[2]=a
+ p.gold-=pay[0]
+ players.forEach(q=>q.gold+=pay[q.i+1])
+ if(a===0){p.cards.push(x);income(p,x)}
+ if(a===1)p.level++
+ if(a===2){p.gold+=3;discard.push(x)}
+ waiting=null
+ modal.close()
+ advance()
+}
+function advance(){
  t++
  if(t%6===0){
  for(let p of players)for(let q of players)p.war+=shields(p)>shields(q)?t/3-1:shields(p)<shields(q)?-1:0
@@ -280,7 +344,7 @@ function finish(moves,owner,extra){
 function show(html){
  modal.innerHTML=html+'<button onclick="modal.close()">Fermer</button>';modal.showModal()
 }
-function help(){show(`<h2>Comment jouer</h2>Trois des sept cités sont tirées au sort sans doublon. Le pouvoir de la deuxième étape de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Menu des cités</button>`)}
+function help(){show(`<h2>Comment jouer</h2>Trois des sept cités sont tirées au sort sans doublon. Avant de jouer, retourne ta merveille pour comparer les faces. Les adversaires jouent face A. Le pouvoir scientifique de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Menu des cités</button>`)}
 function inspect(i){
  let p=players[i]
  show('<h2>'+p.n+'</h2>'+stats(p)+'<p>'+stock(p)+'</p>'+p.cards.map(x=>'<p><b>'+x.n+'</b> · '+effect(x.e)+'</p>').join('')+'<hr>'+detail(p))
@@ -297,8 +361,8 @@ function choose(k){
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
  show(`<img src="${path}cards/${x.id}.png"><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire · '+cost(z),'Merveille · '+cost(z),'Vendre · +3 pièces','Olympie · Construire gratuitement'][i]}</button>`).join('')}`)
 }
-const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/3　 ★ ${total(p)} pts`
-const stock=p=>(production(p)+(p.id===3&&p.level>=2?' BPAM':'')).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
+const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/${costs(p).length}　 ★ ${total(p)} pts`
+const stock=p=>(production(p)+(p.id===3&&p.level>=(p.b?1:2)?(p.b&&p.level>=2?' BPAM VYT':''):'')).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
 function render(){
  if(replaying)return
  const status=save()
@@ -306,7 +370,7 @@ function render(){
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
  table.innerHTML=`<section>${[2,1].map(i=>`<button onclick="inspect(${i})"><small>${i===2?'← OUEST':'EST →'} · AUTO</small><h3>${cities[i]}</h3>${stats(players[i])}</button>`).join('')}</section>
- <article><img src="${board(p.id)}" alt="${p.n}"><aside><small>VOTRE CITÉ</small><h2>${p.n}</h2><div>Étape II · ${perks[p.id]}</div>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<3?'Étape suivante · '+resources(stages[p.id][p.level])+' → '+['3 points',perks[p.id],'7 points'][p.level]:'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
+ <article><img src="${board(p.id,p.b?'B':'A')}" alt="${p.n}"><aside><small>VOTRE CITÉ</small><h2>${p.n}</h2><div>Face ${p.b?'B':'A'} · ${costs(p).length} étapes</div>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<costs(p).length?'Étape suivante · '+resources(costs(p)[p.level])+' → '+reward(p,p.level):'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
  ${end?`<nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav>${ranking.map(q=>'<p><b>'+q.n+' · '+total(q)+' pts</b><br>'+detail(q)+'</p>').join('')}`:
  `<nav><h2>Votre main</h2><span>${hands[0].length} cartes · Choisissez une action</span></nav><main>${hands[0].map((x,k)=>`<button onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`

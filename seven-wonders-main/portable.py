@@ -7,8 +7,9 @@ def uri(p):
     return 'data:image/'+('png' if p.suffix=='.png' else 'jpeg')+';base64,'+base64.b64encode(p.read_bytes()).decode()
 images={p.stem:uri(p) for p in (assets/'cards').glob('*.png')}
 for city in ['gizah','rhodos','ephesos','alexandria','babylon','halikarnassus','olympia']:
-    images[city]=uri(assets/'wonders'/(city+'A.png'))
-html=html.replace("path+'wonders/'+boards[id]+'A.png'", "images[boards[id]]")
+    for face in 'AB':
+        images[city+face]=uri(assets/'wonders'/(city+face+'.png'))
+html=html.replace("path+'wonders/'+boards[id]+face+'.png'", "images[boards[id]+face]")
 for name in ['backgrounds/zeus-temple.jpg']:
     html=html.replace('sw-ui/src/jsMain/resources/images/'+name,uri(assets/name)).replace('${path}'+name,uri(assets/name))
 html=html.replace('<script>','<script>const images='+json.dumps(images)+';\n').replace('${path}cards/${x.id}.png','${images[x.id]}')

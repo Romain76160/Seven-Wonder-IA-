@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!app.py
+!Seven-Wonders.html
+!wheels/
+!wheels/*.whl
+!wheels/.keep

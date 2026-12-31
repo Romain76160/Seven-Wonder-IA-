@@ -1,12 +1,12 @@
 const modal={close(){}}
 let humans,chosen,queued
-function init(n,h,r){
+function init(n,h,r,edition=5){
  replaying=true
  size=n
  humans=h
  chosen=Array(h).fill(null)
  queued=Array(h).fill(null)
- start(r)
+ start(r,false,edition)
 }
 function phase(){
  return chosen.includes(null)?'face':t===18?'done':waiting?(waiting.last?'last':'discard'):'move'

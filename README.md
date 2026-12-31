@@ -2,9 +2,15 @@
 
 [Télécharger le jeu HTML](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders.html) · [Télécharger Docker](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders-Docker.zip)
 
+## Choisir une édition
+
+Dans **Nouvelle partie**, choisis **Classique** pour les cartes et merveilles A/B de la version précédente, ou **2020** pour les cartes révisées et les faces Jour/Nuit. Le navigateur mémorise ton choix et conserve une sauvegarde solo par édition. Pour reprendre une partie, sélectionne son édition.
+
+En ligne, le choix de l’hôte s’applique à tout le salon, y compris aux revanches. Crée un nouveau salon pour changer d’édition.
+
 ## Adaptation de l’édition 2020
 
-Les nouvelles parties utilisent le catalogue de 77 cartes distinctes, les chaînages révisés et les 14 faces Jour et Nuit. Les parties déjà commencées conservent leurs anciennes règles. Les valeurs sont transcrites depuis les planches fournies et les fiches de l’éditeur. Les petits symboles de coût restent à confirmer sur des images haute définition.
+Le mode 2020 utilise le catalogue de 77 cartes distinctes, les chaînages révisés et les 14 faces Jour et Nuit. Les parties déjà commencées conservent leurs anciennes règles. Les valeurs sont transcrites depuis les planches fournies et les fiches de l’éditeur. Les petits symboles de coût restent à confirmer sur des images haute définition.
 
 Le fichier HTML et Docker utilisent les illustrations du projet avec les noms français. Trois illustrations sont réutilisées pour le Ludus, le Castrum et les Décorateurs. Le menu **Illustrations personnalisées** permet de charger les deux planches sur l’appareil pour la session. [Format et intégration des planches](seven-wonders-main/edition2020/README.md).
 
@@ -12,7 +18,7 @@ Le fichier HTML et Docker utilisent les illustrations du projet avec les noms fr
 
 En ouvrant le HTML hors ligne, choisis le nombre total de places puis **Jouer avec les bots**. La partie solo se sauvegarde dans ton navigateur.
 
-Sur le serveur, choisis le nombre de places et clique sur **Créer un salon**. Partage le lien ou le code. Attends les invités avant de lancer, car les bots prennent les places restantes. Chaque humain choisit sa face Jour ou Nuit. Seuls les deux voisins directs participent aux échanges et aux conflits.
+Sur le serveur, choisis le nombre de places et clique sur **Créer un salon**. Partage le lien ou le code. Attends les invités avant de lancer, car les bots prennent les places restantes. Chaque humain choisit sa face selon l’édition. Seuls les deux voisins directs participent aux échanges et aux conflits.
 
 Cette adaptation HTML reste indépendante du [projet Kotlin](seven-wonders-main/).
 

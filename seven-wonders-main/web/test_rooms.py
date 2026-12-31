@@ -79,3 +79,19 @@ class Salon(unittest.TestCase):
         rooms[self.code]["presence"][1] -= 61
         self.assertEqual(self.call(0, "move", turn=1, k=0, a=2)["t"], 2)
         self.assertEqual(self.call(1, "poll")["absent"], [])
+
+    def test_editions(self):
+        for invalid in (3, 6, "4", True):
+            self.call(0, "create", 400, size=3, edition=invalid)
+        for edition in (4, 5):
+            self.code = self.call(0, "create", size=3, edition=edition)["code"]
+            self.assertEqual(self.call(1, "join", edition=9-edition)["edition"], edition)
+            for match in range(2):
+                self.call(1, "ready")
+                self.assertEqual(self.call(0, "start")["edition"], edition)
+                self.call(0, "face", b=False)
+                self.assertEqual(self.call(1, "face", b=False)["edition"], edition)
+                for turn in range(18):
+                    for i in range(2):
+                        self.call(i, "move", turn=turn, k=0, a=2)
+                self.assertEqual(self.call(0, "rematch")["edition"], edition)

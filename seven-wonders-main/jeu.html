@@ -621,7 +621,9 @@ const catalogue=Object.fromEntries([...decks,additions,'scientistsguild Scientif
  return [x.id,{...x,c,links,children,qty}]
 }))
 // Les sauvegardes antérieures conservent leur tirage, leurs coûts et leurs pouvoirs.
-const modern=()=> (remote?.edition??record?.version??5)>=5
+let selectedEdition=5
+const modern=()=> (remote?.edition??record?.version??selectedEdition)>=5
+const editionName=()=>modern()?'2020':'Classique'
 const startingResource=id=>(modern()?'PMYVBTA':'PMYVATB')[id]
 const faceName=face=>modern()?(face==='B'?'Nuit':'Jour'):face
 const counts2020=counts.map(group=>({...group}))
@@ -758,20 +760,31 @@ function preview(initial,b=false){
  seed=initial
  faceB=b
  const id=remote?.city??draw()[0],p={id,b},face=b?'B':'A'
- age.textContent='Préparation · Face '+faceName(face)
+ age.textContent=editionName()+' · Face '+faceName(face)
  table.innerHTML=`<div class="setup"><nav><h2>${labels[id]} · Face ${faceName(face)}</h2><button onclick="lobby()">Menu</button></nav>
  <article><img src="${board(id,face)}" alt="${labels[id]} face ${faceName(face)}"><aside><small>VOTRE MERVEILLE</small>
  <p>Départ · ${names[startingResource(id)]}</p>
  ${steps(p)}</aside></article>
  <nav><button id="flip" onclick="preview(${initial},${!b})">↻ Retourner · Face ${faceName(b?'A':'B')}</button>
- <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b})" >Jouer face ${faceName(face)}</button></nav>
+ <button class="gold" onclick="remote?sendRoom('face',{b:${b}}):start(${initial},${b},selectedEdition)" >Jouer face ${faceName(face)}</button></nav>
  <p class="hint">Comparez les deux faces. Une fois la partie lancée, votre choix est définitif.</p></div>`
 }
 function copied(p){
  if(modern()||!p.b||p.id!==6||p.level<3)return 0
  return Math.max(0,...near(p).flatMap(q=>q.cards).filter(x=>color(x.e)==='violette').map(x=>guildValue(p,x.e)))
 }
-const key='seven.solo.v3'
+const saveKey=v=>v>=5?'seven.solo.2020':'seven.solo.classic'
+function selectEdition(value){
+ const capacity=document.querySelector('#capacity').value
+ const duration=document.querySelector('#duration')?.value
+ const invite=document.querySelector('#invite')?.value
+ selectedEdition=Number(value)
+ try{localStorage.setItem('seven.edition',value)}catch{}
+ lobby()
+ document.querySelector('#capacity').value=capacity
+ if(duration)document.querySelector('#duration').value=duration
+ if(invite)document.querySelector('#invite').value=invite
+}
 let discard,waiting
 function draw(){
  const pool=labels.map((_,i)=>i)
@@ -783,14 +796,14 @@ function random(){
 }
 function readSave(){
  try{
-  const r=JSON.parse(localStorage.getItem(key))
+  const r=JSON.parse(localStorage.getItem(saveKey(selectedEdition)))
   if(r && [3,4,5,6,7].includes(r.size??3) && Number.isInteger(r.city) && labels[r.city] && Number.isInteger(r.seed) &&
      Array.isArray(r.moves) && r.moves.length<18 &&
      r.moves.every(m=>Array.isArray(m)&&[3,4].includes(m.length)&&m.every(Number.isInteger)))return r
  }catch{}
 }
 function save(){
- try{localStorage.setItem(key,JSON.stringify(record));return t===18?'Partie terminée':'Partie sauvegardée'}
+ try{localStorage.setItem(saveKey(record.version),JSON.stringify(record));return t===18?'Partie terminée':'Partie sauvegardée'}
  catch{return 'Sauvegarde indisponible'}
 }
 function resume(){
@@ -816,14 +829,17 @@ function lobby(){
  modal.close()
  const r=readSave()
  record=undefined
- age.textContent='Édition 2020 · 3 à 7 joueurs'
+ age.textContent='Édition '+editionName()+' · 3 à 7 joueurs'
  table.innerHTML=`<div id="lobby"><div class="hero"><div><small>3 ÂGES　 ✦　 18 TOURS</small><h2>Bâtissez votre<br><i>merveille</i></h2>
  <p>Développez votre cité, négociez avec vos voisins et remportez la partie aux points.</p></div>
  <div class="settings"><h3>Nouvelle partie</h3>
- ${r?`<button class="continue" onclick="resume()">Reprendre · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button>`:''}
+ <label>Édition <select id="edition" onchange="selectEdition(this.value)">
+ <option value="5" ${modern()?'selected':''}>2020 · Jour / Nuit</option>
+ <option value="4" ${modern()?'':'selected'}>Classique · A / B</option></select></label>
+ ${r?`<button class="continue" onclick="resume()">Reprendre · ${editionName()} · ${labels[r.city]} · Tour ${r.moves.length+1}/18</button>`:''}
  <label>Joueurs à table <select id="capacity">${[3,4,5,6,7].map(n=>`<option ${n===(r?.size||size)?'selected':''}>${n}</option>`).join('')}</select></label>
  <button class="gold" onclick="newGame()">Jouer avec les bots</button><div id="online"></div></div></div>
- <details style="margin:12px auto;max-width:980px"><summary>Illustrations personnalisées · Édition 2020</summary>
+ <details ${modern()?'':'hidden'} style="margin:12px auto;max-width:980px"><summary>Illustrations personnalisées · Édition 2020</summary>
  <p>Choisissez la planche de cartes (10 colonnes × 8 rangées) et/ou les 14 plateaux en bande verticale. Les images restent sur votre appareil pour la session.</p>
  <input type="file" accept="image/png,image/jpeg,image/webp" multiple onchange="importSheets(this)"><strong id="atlasStatus"></strong></details>
  <div class="galleryTitle"><h2>Les sept cités</h2><span>Explorez les deux faces avant le tirage au sort.</span></div>
@@ -1316,7 +1332,7 @@ function render(animate=false){
  </div>
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2>${remote&&!remote.me?`<button onclick="sendRoom('rematch')">Revanche</button>`:''}<button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
  `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${art(x)}" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
- <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`
+ <footer>${msg}</footer><nav><span id="save">Édition ${editionName()} · ${status}</span><button onclick="lobby()">Menu</button></nav>`
  soundtrack();syncRoom()
  if(animate&&t>0){animateTurn();turnEffects()}
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
@@ -1630,7 +1646,7 @@ function onlineMenu(){
   area.textContent='Pour inviter des joueurs, ouvre la version serveur du jeu.'
   return
  }
- area.innerHTML=`<label style="grid-column:1/-1">Temps par tour <select id="duration"><option value="0">Libre</option>${[30,60,90,120].map(v=>`<option value="${v}">${v} s</option>`).join('')}</select></label><button onclick="sendRoom('create',{seconds:Number(document.querySelector('#duration').value),size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
+ area.innerHTML=`<label style="grid-column:1/-1">Temps par tour <select id="duration"><option value="0">Libre</option>${[30,60,90,120].map(v=>`<option value="${v}">${v} s</option>`).join('')}</select></label><button onclick="sendRoom('create',{edition:selectedEdition,seconds:Number(document.querySelector('#duration').value),size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
  <input id="invite" placeholder="Code du salon" aria-label="Code du salon" maxlength="10">
  <button onclick="sendRoom('join',{code:document.querySelector('#invite').value.trim()})">Rejoindre</button>`
 }
@@ -1694,20 +1710,29 @@ async function sendRoom(cmd,data={}){
 function progress(){return remote.count+' / '+remote.humans+' choix reçus'}
 function roomScreen(){
  const r=remote
- age.textContent='Salon · '+r.code
+ age.textContent='Salon · '+r.code+' · '+editionName()
  if(r.city!==undefined){
   if(r.ready){table.innerHTML=`<div class="room"><h2>${labels[r.city]}</h2><img class="wide" style="width:100%" src="${board(r.city,r.faceB?'B':'A')}" alt=""><p>Choix confirmé · ${progress()}</p><progress value="${r.count}" max="${r.humans}"></progress><p>En attente des autres joueurs…</p></div>`;return}
   preview(0,faceB)
   return
  }
  table.innerHTML=`<div class="room"><small>${r.me?'INVITÉ':'HÔTE'} · ${r.humans} / ${r.size} JOUEURS</small>
- <h2>Salon privé</h2><strong>${r.code}</strong><p>Partagez ce code ou le lien de la page.</p>
+ <h2>Salon privé · ${editionName()}</h2><strong>${r.code}</strong><p>Partagez ce code ou le lien de la page.</p>
  <button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Lien copié').catch(()=>prompt('Lien',location.href))">Copier le lien</button>
  <p>${r.seconds?r.seconds+' secondes par tour':'Temps libre'} · Bot après 60 s d’absence</p>
  <ul>${Array.from({length:size},(_,i)=>`<li class="${i===r.me?'mine':''}"><b>${i+1}</b>${i<r.humans?nickname(i):'Place libre'}<span>${i<r.humans?(i===0?'Hôte':r.prepared[i]?'✓ Prêt':'En attente'):'Bot au lancement'}</span>${!r.me&&i>0&&i<r.humans?`<button onclick="if(confirm('Exclure ce joueur ?'))sendRoom('kick',{seat:${i},rev:${r.rev}})">Exclure</button>`:''}</li>`).join('')}</ul>
  ${r.me?`<button class="gold" onclick="sendRoom('ready')">${r.prepared[r.me]?'Ne plus être prêt':'Je suis prêt'}</button>`:`<button class="gold" ${r.prepared.every(Boolean)?'':'disabled'} onclick="sendRoom('start')">Lancer la partie</button>`}
  <button onclick="sendRoom('leave')">${r.me?'Quitter':'Fermer le salon'}</button></div>`
 }
+try{
+ const legacy=JSON.parse(localStorage.getItem('seven.solo.v3'))
+ if(legacy){
+  const dest=saveKey(legacy.version)
+  if(!localStorage.getItem(dest))localStorage.setItem(dest,JSON.stringify(legacy))
+ }
+ const pref=localStorage.getItem('seven.edition')
+ selectedEdition=pref==='4'||(!pref&&legacy&&(legacy.version||3)<5)?4:5
+}catch{}
 lobby()
 drawLocalArt().then(()=>{if(!remote&&document.querySelector('#choices'))document.querySelectorAll('#choices img').forEach((el,i)=>el.src=board(i))}).catch(console.error)
 if(location.host&&/^#salon=[0-9A-F]{10}$/.test(location.hash))sendRoom('join',{code:location.hash.slice(7)})

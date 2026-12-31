@@ -1,0 +1,198 @@
+<!doctype html><html lang="fr"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Seven Wonders · Gizeh</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:0 3vw 32px;background:linear-gradient(#081721df,#081721fa),url(sw-ui/src/jsMain/resources/images/backgrounds/zeus-temple.jpg) center/cover fixed;color:#faf3df;font:15px system-ui}header,section,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #aa915966;padding:15px 0}h1,h2,h3{font:normal 26px Georgia;margin:8px 0}h1,b,small{color:#f6cb80}small{font:bold 12px system-ui;letter-spacing:2px}button{background:#162e39;border:1px solid #607079;border-radius:7px;color:inherit;font:inherit;cursor:pointer;padding:10px}button:hover:enabled,button:focus-visible{border-color:#ffd184;color:#ffd184}button:disabled{opacity:.52;cursor:default}section{margin:18px 0}section button{width:50%;text-align:left;line-height:1.65}article{display:grid;grid-template-columns:52% 1fr;align-items:center;gap:24px;background:#102732;border:1px solid #987949;border-radius:12px;overflow:hidden}article img{width:100%;display:block}aside{padding:10px 20px 10px 0;line-height:1.8}nav{margin:20px 0 10px}main{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}main button{background:transparent;border:0;padding:0;font-size:13px}main img{width:100%;display:block;margin-bottom:6px;border-radius:9px;transition:.18s}main button:hover img{transform:translateY(-7px);box-shadow:0 0 0 2px #ffd184}footer{margin-top:20px;color:#bed1d7;font-size:14px}dialog{background:#10232e;color:inherit;border:1px solid #c29d61;border-radius:14px;width:min(94%,510px);line-height:1.6}dialog::backdrop{background:#010a12ce}dialog img{width:34%;float:left;margin-right:15px}dialog button{display:block;width:100%;margin-top:10px}dialog button:first-of-type:enabled{background:#ffcf80;color:#142532}hr{clear:both;border:0;padding-top:6px}em{color:#a1e6bf;font-style:normal}summary{cursor:pointer}
+@media(max-width:760px){article{display:block}aside{padding:10px}main{grid-template-columns:repeat(4,1fr)}h1,h2{font-size:21px}section,header,nav,footer{font-size:13px;gap:6px}small{letter-spacing:1px}header{flex-wrap:wrap}footer{align-items:start}}
+</style>
+<header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
+<div id="table"></div><dialog id="modal"></dialog>
+<script>
+const path='sw-ui/src/jsMain/resources/images/'
+const decks=[
+`lumberyard Scierie - B
+stonepit Carrière - P
+claypool Bassin - A
+orevein Mine - M
+treefarm Plantation 1 BA
+excavation Excavation 1 PA
+glassworks Verrerie - V
+press Presse - Y
+loom Métier - T
+altar Autel - 2
+theater Théâtre - 2
+baths Thermes P 3
+easttradingpost Comptoir_est - est
+westtradingpost Comptoir_ouest - ouest
+marketplace Marché - marché
+stockade Palissade B !
+barracks Caserne M !
+guardtower Tour A !
+apothecary Officine T C
+workshop Atelier V R
+scriptorium Scriptorium Y L`,
+`sawmill Scierie_double 1 B+B
+quarry Carrière_double 1 P+P
+brickyard Briqueterie 1 A+A
+foundry Fonderie 1 M+M
+glassworks Verrerie - V
+press Presse - Y
+loom Métier - T
+aqueduct Aqueduc PPP 5 baths
+temple Temple BAY 3 altar
+statue Statue BMM 4 theater
+courthouse Tribunal AAT 4 scriptorium
+forum Forum AA VYT easttradingpost,westtradingpost
+caravansery Caravansérail BB BPAM marketplace
+vineyard Vignoble - vigne
+walls Murailles PPP !!
+stables Écuries ABM !! apothecary
+archeryrange Archerie BBM !! workshop
+dispensary Dispensaire MMV C apothecary
+laboratory Laboratoire AAY R workshop
+library Bibliothèque PPT L scriptorium
+school École BY L`,
+`pantheon Panthéon AAMYTV 7 temple
+gardens Jardins BAA 5 statue
+townhall Hôtel_de_ville PPMV 6
+palace Palais BPAMVYT 8
+senate Sénat BBPM 6 library
+haven Port BMT port forum
+lighthouse Phare PV phare caravansery
+arena Arène PPM arène dispensary
+fortifications Fortifications MMMP !!! walls
+arsenal Arsenal BBMT !!!
+siegeworkshop Siège AAAB !!! laboratory
+lodge Loge AATY C dispensary
+observatory Observatoire MMTV R laboratory
+university Université BBYV L library
+academy Académie PPPV C school
+study Étude BYT R school
+workersguild Ouvriers MMABP PB
+craftsmensguild Artisans MMPP PG
+tradersguild Commerçants VYT PJ
+spiesguild Espions AAA Vg
+philosophersguild Philosophes AAAYT Pg`]
+function parse(line){
+ let [id,n,c,e,links='']=line.split(' ')
+ return {id,n:n.replaceAll('_',' '),c:c==='-'?'':c,e,links:links.split(',')}
+}
+const cities=['Gizeh','Rhodes','Éphèse'],stages=[['PP','BBB','PPPP'],['BB','AAA','MMMM'],['PP','BB','YY']]
+const names={P:'pierre',M:'minerai',A:'argile',B:'bois',V:'verre',T:'tissu',Y:'papyrus',1:'1 pièce'}
+const resources=s=>[...s].map(x=>names[x]).join(' + ')||'Gratuit'
+const guild={PB:'brune',PG:'grise',PJ:'jaune',Vg:'rouge',Pg:'verte'}
+function color(e){
+ if(guild[e])return 'violette'
+ if(/^\d/.test(e))return 'bleue'
+ if(e.includes('!'))return 'rouge'
+ if(['C','R','L'].includes(e))return 'verte'
+ if(e.length===1||e.length===2||e.includes('+'))return 'VYT'.includes(e)?'grise':'brune'
+ return 'jaune'
+}
+function effect(e){
+ return guild[e]?'Par carte '+guild[e]+' voisine • '+(e==='PG'?2:1)+' pts':
+ ({C:'Science · compas',L:'Science · tablette',R:'Science · roue',est:'Matières premières à droite pour 1 pièce',ouest:'Matières premières à gauche pour 1 pièce',marché:'Produits gris pour 1 pièce',vigne:'1 pièce par carte brune des trois cités',port:'1 pièce et 1 pt par carte brune chez vous',phare:'1 pièce et 1 pt par carte jaune chez vous',arène:'3 pièces et 1 pt par étape chez vous'})[e]||
+ (e.includes('!')?e.length+' bouclier(s)':+e?e+' points':resources(e.replace('+','')).replaceAll(' + ',e.includes('+')?' + ':' ou '))
+}
+let players,hands,t,msg
+const by=(p,k)=>p.cards.filter(x=>color(x.e)===k).length
+const has=(p,e)=>p.cards.some(x=>x.e===e)
+const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.i===1&&p.level>=2?2:0)
+function scores(p){
+ let science=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),[0,3,p.i?3:8,p.i?10:15][p.level],science.reduce((s,n)=>s+n*n,0)+7*Math.min(...science),p.war,Math.floor(p.gold/3),bonus(p),p.cards.reduce((s,x)=>s+players.reduce((v,q)=>v+(q===p?0:by(q,guild[x.e])),0)*(x.e==='PG'?2:1),0)]
+}
+const total=p=>scores(p).reduce((a,b)=>a+b)
+function bonus(p){return +has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
+function production(p){return ['P','M','V'][p.i]+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
+function price(p,c){
+ if(c==null)return null
+ if(c==='1')return p.gold?[1,0,0,0]:null
+ let pools=[]
+ for(let q of players){
+ let list=production(q).trim().split(' ')
+ if(q===p)for(let x of p.cards)if(['forum','caravansery'].includes(x.id))list.push(x.e)
+ for(let r of list)pools.push([r,q.i])
+ }
+ let best=null,paid=[0,0,0,0]
+ function search(i){
+ if(paid[0]>p.gold||best&&paid[0]>=best[0])return
+ if(i===c.length){best=paid.slice();return}
+ let seen=new Set()
+ pools.forEach(([r,j],k)=>{
+ if(!r.includes(c[i])||seen.has(r+j))return
+ seen.add(r+j)
+ let cost=j===p.i?0:has(p,'VYT'.includes(c[i])?'marché':j===(p.i+1)%3?'est':'ouest')?1:2
+ pools[k][0]='';paid[0]+=cost;paid[j+1]+=cost;search(i+1);paid[0]-=cost;paid[j+1]-=cost;pools[k][0]=r
+ })
+ }
+ search(0);return best
+}
+function options(p,x){
+ let dup=p.cards.some(y=>y.id===x.id),free=p.cards.some(y=>x.links.includes(y.id))
+ return [dup?null:price(p,free?'':x.c),price(p,stages[p.i][p.level]),[0,0,0,0]]
+}
+function deal(){
+ let cards=decks[t/6].split('\n').map(parse)
+ hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(Math.random()*cards.length),1)[0]))
+}
+function start(){
+ modal.close();t=0;msg='Choisis une carte pour voir les actions possibles.'
+ players=cities.map((n,i)=>({n,i,cards:[],level:0,gold:3,war:0}))
+ deal();render()
+}
+function play(index,a){
+ let moves=players.map((p,i)=>{
+ let k=i?Math.floor(Math.random()*hands[i].length):index
+ let x=hands[i][k],opts=options(p,x)
+ let action=i?(opts[1]&&Math.random()<.3?1:opts[0]?0:opts[1]?1:2):a
+ return {x,k,action,pay:opts[action]}
+ })
+ if(!moves[0].pay)return
+ modal.close()
+ msg=moves.map(({x,k,action,pay},i)=>{
+ let p=players[i];hands[i].splice(k,1);p.gold-=pay[0]
+ players.forEach(q=>q.gold+=pay[q.i+1])
+ if(action===0)p.cards.push(x)
+ if(action===1&&++p.level===2&&i===2)p.gold+=9
+ if(action===2)p.gold+=3
+ return p.n+' · '+[x.n,'étape '+p.level,'vente +3'][action]
+ }).join('　 /　 ')
+ moves.forEach(({x,action},i)=>{
+ let p=players[i]
+ if(!action)p.gold+=({vigne:players.reduce((s,q)=>s+by(q,'brune'),0),port:by(p,'brune'),phare:by(p,'jaune'),arène:p.level*3})[x.e]||0
+ })
+ t++
+ if(t%6===0){
+ for(let p of players)for(let q of players)p.war+=shields(p)>shields(q)?t/3-1:shields(p)<shields(q)?-1:0
+ msg+=' · Bilan militaire cumulé de Gizeh : '+players[0].war+' pts'
+ if(t<18)deal()
+ }else if(t>6&&t<12)hands.unshift(hands.pop());else hands.push(hands.shift())
+ render()
+}
+function show(html){
+ modal.innerHTML=html+'<button onclick="modal.close()">Fermer</button>';modal.showModal()
+}
+function help(){show(`<h2>Comment jouer</h2>Tu diriges Gizeh. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="if(confirm('Abandonner cette partie ?'))start()">Nouvelle partie</button>`)}
+function inspect(i){
+ let p=players[i]
+ show('<h2>'+p.n+'</h2>'+stats(p)+'<p>'+stock(p)+'</p>'+p.cards.map(x=>'<p><b>'+x.n+'</b> · '+effect(x.e)+'</p>').join('')+'<hr>'+detail(p))
+}
+function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
+function choose(k){
+ let p=players[0],x=hands[0][k],opts=options(p,x)
+ let cost=z=>z?z[0]?z[0]+' pièce(s)':'Gratuit':'Indisponible'
+ show(`<img src="${path}cards/${x.id}.png"><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.map((z,i)=>`<button ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire · '+cost(z),'Merveille · '+cost(z),'Vendre · +3 pièces'][i]}</button>`).join('')}`)
+}
+const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/3　 ★ ${total(p)} pts`
+const stock=p=>production(p).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
+function render(){
+ let p=players[0],end=t===18
+ age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
+ let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
+ table.innerHTML=`<section>${[2,1].map(i=>`<button onclick="inspect(${i})"><small>${i===2?'← OUEST':'EST →'} · AUTO</small><h3>${cities[i]}</h3>${stats(players[i])}</button>`).join('')}</section>
+ <article><img src="${path}wonders/gizahA.png" alt="Pyramides de Gizeh"><aside><small>VOTRE CITÉ</small><h2>Gizeh</h2>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<3?'Étape suivante · '+resources(stages[0][p.level])+' → '+[3,5,7][p.level]+' pts':'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
+ ${end?`<nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="start()">Rejouer</button></nav>${ranking.map(q=>'<p><b>'+q.n+' · '+total(q)+' pts</b><br>'+detail(q)+'</p>').join('')}`:
+ `<nav><h2>Votre main</h2><span>${hands[0].length} cartes · Choisissez une action</span></nav><main>${hands[0].map((x,k)=>`<button onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${options(p,x)[0]?'<em>Constructible</em>':'—'}</button>`).join('')}</main>`}
+ <footer>${msg}</footer>`
+}
+start()
+</script></html>

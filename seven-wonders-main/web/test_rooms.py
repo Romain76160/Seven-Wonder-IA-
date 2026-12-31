@@ -42,3 +42,17 @@ class Salon(unittest.TestCase):
                 self.assertEqual(view["t"], turn+1)
                 self.assertTrue(all(isinstance(p['gold'], int) for p in view['players']))
             self.assertEqual(self.call(1, "join")["t"], 18)
+
+    def test_public_log(self):
+        self.code = self.call(0, "create", size=3)["code"]
+        self.call(1, "join")
+        self.call(0, "start")
+        self.call(0, "face", b=False)
+        self.call(1, "face", b=False)
+        self.call(0, "move", turn=0, k=0, a=2)
+        self.assertEqual(self.call(1, "poll")["players"][-1]["log"], [])
+        view = self.call(1, "move", turn=0, k=1, a=2)
+        entry = view["players"][-1]["log"][0]
+        self.assertEqual(entry["move"], "Vente · +3 pièces")
+        self.assertEqual(set(entry), {"move", "gold", "army", "score", "war"})
+        self.assertEqual(self.call(0, "join")["players"][0]["log"], [entry])

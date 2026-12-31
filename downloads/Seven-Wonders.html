@@ -240,6 +240,28 @@ dialog .act{display:flex;justify-content:space-between;align-items:center;gap:10
  .results li span{grid-row:2;grid-column:2/-1}
  .room strong{font-size:20px}
 }
+
+dialog:has(.book,.battle){width:min(94%,590px)}
+.fort,.duel,.paging,.chapters{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fort{background:#071d23;border-radius:10px;padding:12px;margin:12px 0}
+.fort img{width:35%;margin:0;border-radius:6px;float:none}
+.fort b{font:26px Georgia}.fort strong{font:21px Georgia}
+.duel,.ledger{padding:10px 0;border-bottom:1px solid var(--edge)}
+.duel>*{flex:1}.duel span{text-align:center}.duel strong{text-align:right}
+.book .battle{margin-top:24px}.battle p{display:flex;justify-content:space-between}
+.book .paging button{width:45px;margin:0}
+.book .paging h2{margin:0;font-size:25px}
+.paging{margin:13px 0}.chapters{margin-bottom:18px}
+.book .chapters button,.book .paging button:enabled{color:#fff1ce;background:#0e272f;margin:0}
+.book .chapters button[aria-pressed=true]{color:#ffdc91;border-color:#ffdc91;background:#324445}
+.ledger{display:grid;grid-template-columns:30% 46% 12% 12%;align-items:center;font-size:14px}
+.ledger>*{overflow-wrap:anywhere;padding-right:3px}
+.ledger>:nth-child(n+3){text-align:right}
+@media(max-width:500px){
+ .ledger,.duel,.fort{font-size:12px}.ledger small,.duel small{font-size:10px;letter-spacing:1px}
+ .fort strong,.fort b{font-size:16px}.fort{padding:6px}.duel{gap:4px}
+ .book .paging h2{font-size:19px}.chapters{gap:4px}.chapters button{font-size:13px}
+}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -521,7 +543,7 @@ function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false){
  discard=[];waiting=null
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et les autres cités.'
- players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0,losses:0}))
+ players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0,losses:0,log:[]}))
  deal();render()
 }
 let commands=null
@@ -616,13 +638,20 @@ function lastCard(a){
  modal.close()
  advance()
 }
+function duel(a,b,turn){
+ return a>b?turn/3-1:a<b?-1:0
+}
 function advance(){
  t++
  if(t%6===0){
- for(let p of players)for(let q of near(p)){if(shields(p)<shields(q)){p.losses++;p.war--}else if(shields(p)>shields(q))p.war+=t/3-1}
+ for(let p of players)for(let q of near(p)){const delta=duel(shields(p),shields(q),t);p.war+=delta;if(delta<0)p.losses++}
  msg+=' · Bilan militaire cumulé de '+cities[0]+' : '+players[0].war+' pts'
  if(t<18)deal()
  }else if(t>6&&t<12)hands.unshift(hands.pop());else hands.push(hands.shift())
+ for(const p of players){
+  // Seules les actions publiques sont conservées.
+  p.log.push({move:p.move,army:shields(p),score:total(p),gold:p.gold,war:p.war})
+ }
  render(true)
 }
 function show(html){
@@ -703,6 +732,44 @@ function supply(p){
  return `<div class="plan"><div><small>PRODUCTION</small>${tokens(groups(p))}</div><hr><div>${cost?`<small>ÉTAPE ${p.level+1} · ${pay?pay[0]?pay[0]+' PIÈCE(S)':'GRATUITE':'INDISPONIBLE'}</small>${tokens([...cost])}<br>${reward(p,p.level)}`:'<b>◆ Merveille achevée</b>'}</div></div>`
 }
 let compact=false
+const signed=n=>n>0?'+'+n:String(n)
+function conflicts(turn){
+ const mine=players[0].log[turn-1]
+ const rivals=near(players[0])
+ const delta=q=>duel(mine.army,q.log[turn-1].army,turn)
+ const sum=rivals.reduce((n,q)=>n+delta(q),0)
+ return `<div class="battle">
+ <small>FIN DE L’ÂGE ${['I','II','III'][turn/6-1]}</small>
+ <h2>Conflits militaires</h2>
+ <div class="fort"><img src="${board(players[0].id,players[0].b?'B':'A')}" alt="">
+ <div><strong>${players[0].n}</strong><br>${mine.army} bouclier${mine.army>1?'s':''}</div>
+ <b>${signed(sum)} ${Math.abs(sum)===1?"pt":"pts"}</b></div>
+ ${rivals.map((q,i)=>{
+ const n=delta(q)
+ return `<div class="duel"><div><small>${i?'EST':'OUEST'}</small><br>${q.n}</div><span>${mine.army} ⚔ ${q.log[turn-1].army}</span><strong class="${n>0?'up':n<0?'down':''}">${n>0?'Victoire':n<0?'Défaite':'Égalité'} · ${signed(n)}</strong></div>`
+ }).join('')}
+ <p>Score militaire cumulé <b>${signed(mine.war)} ${Math.abs(mine.war)===1?"pt":"pts"}</b></p></div>`
+}
+function recap(){
+ show(conflicts(t)+`<button onclick="journal(${t})">Voir le détail du tour</button>`)
+ modal.lastElementChild.textContent=t===18?'Voir le classement final':'Passer à l’âge '+(t===6?'II':'III')
+}
+function journal(turn=t){
+ if(!turn)return
+ const ageNo=Math.ceil(turn/6)
+ show(`<div class="book"><small>JOURNAL DE PARTIE</small>
+ <div class="paging"><button aria-label="Tour précédent" ${turn===1?'disabled':''} onclick="journal(${turn-1})">←</button>
+ <h2>Âge ${['I','II','III'][ageNo-1]} · Tour ${(turn-1)%6+1}</h2>
+ <button aria-label="Tour suivant" ${turn===t?'disabled':''} onclick="journal(${turn+1})">→</button></div>
+ <div class="chapters">${[1,2,3].map(n=>`<button aria-pressed="${n===ageNo}" ${(n-1)*6>=t?'disabled':''} onclick="journal(${Math.min(n*6,t)})">Âge ${['I','II','III'][n-1]}</button>`).join('')}</div>
+ <div class="ledger"><small>CITÉ</small><small>ACTION</small><small>OR</small><small>PTS</small></div>
+ ${players.map(q=>{
+ const entry=q.log[turn-1]
+ return `<div class="ledger"><b>${q.n}${q.i?'':' ✦'}</b><span>${entry.move}</span><span>${entry.gold}</span><span>${entry.score}</span></div>`
+ }).join('')}
+ ${turn%6===0?conflicts(turn):''}</div>`)
+ modal.scrollTop=0
+}
 function standings(){
  const sorted=players.slice().sort((a,b)=>total(b)-total(a)||b.gold-a.gold)
  show(`<h2>${t===18?'Résultats':'Classement provisoire'}</h2><p>Choisissez une cité pour voir ses cartes et le détail des points.</p>
@@ -727,12 +794,13 @@ function render(animate=false){
  table.innerHTML=`<div class="felt ${compact?'compact':''}">
  <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
  <div class="neighbors">${[size-1,1].map(i=>'<div>'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
- <div class="centerline"><button onclick="standings()">Classement · ${size} cités</button>${t?'Dernières cartes en doré':'Cliquez sur une merveille pour voir sa cité'}</div>
+ <div class="centerline"><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Cliquez sur une merveille pour voir sa cité'}</div>
  ${seat(0,animate)}
  </div>
  ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
  `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Choisissez une action"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} onclick="choose(${k})"><img src="${images[x.id]}" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`
+ if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
 let timer,busy=false,faceB=false

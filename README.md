@@ -1,0 +1,11 @@
+# Seven Wonder IA
+
+Projet expérimental pour comparer des agents dans un jeu de draft et de développement de cités.
+
+Ouvrir [la galerie](assets/index.html) dans un navigateur. Les identifiants de [catalogue.json](assets/catalogue.json) permettent de séparer les données de simulation de leur présentation. Les symboles Unicode dépendent de la police disponible.
+
+Après toute modification du catalogue, lancer `python3 tools/check_assets.py` depuis la racine pour le valider et reconstruire la galerie hors ligne. Python 3.10+ suffit.
+
+Pour ajouter une illustration, placer le fichier dans assets/images et ajouter les champs file (chemin relatif à assets), source et licence à l’entrée correspondante. Vérifier les droits de diffusion avant publication. Réserver assets/local aux fichiers de travail exclus de Git.
+
+Ce premier lot contient uniquement des symboles génériques pour l’interface. Le moteur et les agents restent à développer.

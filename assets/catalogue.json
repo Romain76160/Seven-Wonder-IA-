@@ -1,0 +1,98 @@
+[
+  {
+    "id": "wood",
+    "label": "Bois",
+    "symbol": "♣",
+    "color": "#97CB8D"
+  },
+  {
+    "id": "stone",
+    "label": "Pierre",
+    "symbol": "⬟",
+    "color": "#BBC9D6"
+  },
+  {
+    "id": "metal",
+    "label": "Métal",
+    "symbol": "◆",
+    "color": "#99ABCE"
+  },
+  {
+    "id": "clay",
+    "label": "Argile",
+    "symbol": "◒",
+    "color": "#EB9573"
+  },
+  {
+    "id": "textile",
+    "label": "Tissu",
+    "symbol": "▧",
+    "color": "#D7ABE8"
+  },
+  {
+    "id": "glass",
+    "label": "Verre",
+    "symbol": "◇",
+    "color": "#7EDAD9"
+  },
+  {
+    "id": "paper",
+    "label": "Papier",
+    "symbol": "▤",
+    "color": "#EADAB4"
+  },
+  {
+    "id": "coin",
+    "label": "Monnaie",
+    "symbol": "◉",
+    "color": "#F8C561"
+  },
+  {
+    "id": "trade",
+    "label": "Échange",
+    "symbol": "⇄",
+    "color": "#85DCCA"
+  },
+  {
+    "id": "defense",
+    "label": "Défense",
+    "symbol": "♜",
+    "color": "#FF8D82"
+  },
+  {
+    "id": "research",
+    "label": "Recherche",
+    "symbol": "⚛",
+    "color": "#85BBF2"
+  },
+  {
+    "id": "score",
+    "label": "Score",
+    "symbol": "★",
+    "color": "#F9D886"
+  },
+  {
+    "id": "agent",
+    "label": "Agent",
+    "symbol": "♟",
+    "color": "#C2A2F0"
+  },
+  {
+    "id": "round",
+    "label": "Tour",
+    "symbol": "↻",
+    "color": "#8ECEF6"
+  },
+  {
+    "id": "draw",
+    "label": "Pioche",
+    "symbol": "▣",
+    "color": "#EBAFA2"
+  },
+  {
+    "id": "time",
+    "label": "Temps de décision",
+    "symbol": "◷",
+    "color": "#A5D7B3"
+  }
+]

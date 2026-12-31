@@ -5,7 +5,10 @@ from urllib.parse import urlencode
 import jwt
 from flask import Flask, redirect, request, send_file
 
+from rooms import room_request
+
 app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 2048
 secret = os.environ["JWT_SECRET"]
 origin = os.environ["PUBLIC_URL"].rstrip("/")
 cookie = os.environ["SSO_COOKIE"]
@@ -24,14 +27,17 @@ def protect(response):
         "Cache-Control": "private, no-store",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'",
+        "Content-Security-Policy": "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'",
     })
     return response
 
 
+@app.post("/salon")
 @app.get("/")
 def game():
     token = request.cookies.get(cookie)
+    if not token and request.method == "POST":
+        return "", 401
     if not token:
         if request.query_string:
             return "Cookie SSO absent. Vérifiez le mode de retour du SSO.", 401
@@ -43,6 +49,8 @@ def game():
             raise ValueError()
     except (jwt.InvalidTokenError, TypeError, ValueError, OverflowError):
         return '<a href="/login">Session invalide ou expirée. Se reconnecter</a>', 401
+    if request.method == "POST":
+        return room_request(claims["sub"])
     return send_file("Seven-Wonders.html", conditional=False, etag=False)
 
 

@@ -5,3 +5,5 @@
 !wheels/
 !wheels/*.whl
 !wheels/.keep
+!engine.js
+!rooms.py

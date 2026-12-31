@@ -1,4 +1,4 @@
-# Seven Wonders solo
+# Seven Wonders · Salons et solo
 
 Pour tester hors ligne, ouvrir Seven-Wonders.html dans un navigateur. Dans le dépôt source, générer ce fichier depuis ce dossier avec `python3 ../portable.py`. Le ZIP le contient déjà.
 
@@ -12,3 +12,20 @@ Pour tester hors ligne, ouvrir Seven-Wonders.html dans un navigateur. Dans le d�
 Le ZIP inclut des dépendances Python pour Linux x86-64. Pour ARM, retirer les fichiers .whl de wheels avant construction pour laisser pip choisir les versions adaptées. Garder le dossier wheels et son fichier .keep.
 
 Le SSO contrôle le téléchargement du jeu. Une partie déjà chargée fonctionne en mémoire même après expiration du cookie. Aucun mode anonyme dans Docker. Ne pas publier le fichier autonome si sa distribution doit rester privée.
+
+## Salon partagé
+
+Le HTML seul fonctionne avec 2 à 6 bots. Pour tester plusieurs humains sur la même machine depuis le ZIP, installer Python 3.13 dans un environnement virtuel puis lancer ces commandes depuis le dossier extrait.
+
+```sh
+python -m pip install -r requirements.txt
+python local.py
+```
+
+Ouvrir http://127.0.0.1:8081 dans des profils de navigateur distincts. Ce serveur de test sans SSO écoute uniquement en local. Pour jouer depuis plusieurs appareils, utiliser Docker derrière HTTPS avec le SSO et des comptes distincts. Le proxy doit transmettre les requêtes GET / et POST /salon.
+
+L’hôte choisit la capacité totale et crée le salon. Les invités suivent le lien ou saisissent le code. L’hôte lance la partie, les places libres passent aux bots. Les mains sont privées. Chaque tour attend tous les humains. Une déconnexion ne remplace pas un humain par un bot. Pour reprendre, ouvrir le même lien avec le même compte ou le même profil local.
+
+Les salons résident dans un processus Gunicorn unique. Ne pas multiplier les processus ou les réplicas. Un redémarrage ou deux heures sans requête suppriment la partie. Le stockage de la partie solo reste séparé.
+
+Depuis le dépôt, régénérer le HTML et engine.js avec `python3 ../portable.py` avant la construction ou les tests. Lancer `python -m unittest test_rooms test_sso`.

@@ -17,3 +17,5 @@ for name in ['backgrounds/zeus-temple.jpg']:
     html=html.replace('sw-ui/src/jsMain/resources/images/'+name,uri(assets/name)).replace('${path}'+name,uri(assets/name))
 html=html.replace('<script>','<script>const images='+json.dumps(images)+';\n').replace('${path}cards/${x.id}.png','${images[x.id]}')
 Path('Seven-Wonders.html').write_text(html)
+source=(root/'jeu.html').read_text().split('<script>')[1].split('// Salon réseau')[0]
+(root/'web/engine.js').write_text((root/'web/server.js').read_text()+'\n'+source)

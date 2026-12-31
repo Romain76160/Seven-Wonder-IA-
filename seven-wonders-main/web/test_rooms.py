@@ -1,0 +1,44 @@
+import unittest
+from local import app
+from rooms import rooms
+
+
+class Salon(unittest.TestCase):
+    def setUp(self):
+        rooms.clear()
+        self.users = [app.test_client() for i in range(8)]
+        for i, user in enumerate(self.users):
+            user.set_cookie("test_id", str(i))
+        self.code = ""
+
+    def call(self, i, cmd, status=200, **args):
+        r = self.users[i].post('/salon', json=dict(code=self.code, cmd=cmd, **args),
+                               headers={"X-Jeu": "1"})
+        self.assertEqual(r.status_code, status)
+        return r.get_json()
+
+    def test_sizes(self):
+        self.call(0, "create", 400, size=8)
+        for size in range(3, 8):
+            self.code = self.call(0, "create", size=size)["code"]
+            humans = size if size == 7 else 2
+            for i in range(1, humans):
+                self.call(i, "join")
+            self.call(1, "start", 403)
+            self.call(0, "start")
+            self.call(7, "join", 409)
+            for i in range(humans):
+                view = self.call(i, "face", b=True)
+            self.assertEqual(len(set(p['id'] for p in view['players'])), size)
+            self.assertNotIn("hands", view)
+            self.assertEqual(len(view["hand"]), 7)
+            self.call(0, "move", 409, turn=0, k=8, a=2)
+            for turn in range(18):
+                for i in range(humans):
+                    view = self.call(i, "move", turn=turn, k=0, a=2)
+                    if i == 0:
+                        self.assertEqual(view["t"], turn)
+                        self.call(0, "move", 409, turn=turn, k=0, a=2)
+                self.assertEqual(view["t"], turn+1)
+                self.assertTrue(all(isinstance(p['gold'], int) for p in view['players']))
+            self.assertEqual(self.call(1, "join")["t"], 18)

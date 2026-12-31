@@ -12,6 +12,60 @@
 .gold{background:#ffcf80;color:#142532;padding:14px 24px}.gold:hover:enabled{color:black;background:#ffe4ae}
 #save{font-size:13px;color:#afd5ca}dialog{overflow-wrap:anywhere}
 @media(max-width:720px){#choices{grid-template-columns:1fr}#choices img{width:44%;float:left;margin:0 13px 10px 0}#choices .tile{padding:0;font-size:13px}#choices strong{font-size:20px}#lobby{padding:16px 0}main{grid-template-columns:repeat(3,1fr)}}
+
+body:has(.felt){max-width:1480px;padding:0 2vw 15px}
+body:has(.felt) header{padding:5px 0;border:none}
+.felt{background:radial-gradient(ellipse at center,#28594d88,#061e22aa),repeating-linear-gradient(45deg,#18463e 0 1px,#16423c 1px 3px);border:4px solid #62432c;box-shadow:inset 0 0 0 1px #dcaf70,inset 0 0 40px #001516,0 6px 15px #0006;border-radius:20px;padding:10px 18px;isolation:isolate}
+.neighbors>div{min-width:0}.neighbors{display:grid;grid-template-columns:1fr 1fr;gap:3%}
+.seat{min-width:0;--cw:clamp(35px,3.8vw,60px);--drop:-110px;--dx:-55px;--wait:180ms}
+.neighbors>div:last-child .seat{--wait:420ms}
+.seat.home{--cw:clamp(54px,5.6vw,82px);--drop:125px;--dx:0px;--wait:0ms;max-width:950px;margin:auto}
+.identity{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:6px;flex-wrap:wrap}
+.identity button,.land,.stack button,.fan button{border:0;background:none;padding:0}
+.identity button{font:22px Georgia;color:#ffdfaa}
+.identity small{font-size:10px;margin-right:8px}
+.layout{display:grid;grid-template-columns:39% 1fr;gap:3%;align-items:center;margin:8px 0}
+.land{position:relative;width:100%;margin-bottom:8%}
+.land>img{display:block;width:100%;box-shadow:1px 4px 9px #0009;border-radius:4px}
+.land:hover>img{outline:2px solid #ffdc96}
+.buried{position:absolute;inset:auto 0 -18%;display:flex;justify-content:space-around;z-index:-1}
+.buried span{width:19%;aspect-ratio:1.55;display:grid;place-items:end center}
+.buried img{width:100%;border-radius:4px;box-shadow:0 3px 4px #0009}
+.rack{display:flex;justify-content:center;align-items:start;gap:1.7%;min-width:0}
+.stack{width:min(12.8%,var(--cw));display:flex;flex-direction:column;align-items:stretch}
+.stack button{position:relative;width:100%;aspect-ratio:2/3;display:block;border-radius:4px;box-shadow:0 2px 6px #0009}
+.stack button+button{margin-top:-103%}.stack button:not(:last-child):not(:focus-visible){clip-path:inset(-3px -3px 68% -3px)}
+.stack img,.fan img,.zoom img{display:block;width:100%;border-radius:4px}
+.stack button:last-child:hover,.stack button:focus-visible{z-index:5;transform:scale(1.6);outline:1px solid #fff4bf}
+.fresh{outline:2px solid #ffe39c;box-shadow:0 0 12px #ffc060!important}
+@media(prefers-reduced-motion:no-preference){
+.landing{animation:place .56s var(--wait) backwards}
+@keyframes place{from{transform:perspective(550px) translate(var(--dx),var(--drop)) rotateY(88deg) rotate(-12deg) scale(1.22);opacity:0}50%{opacity:1}85%{transform:rotate(3deg)}}
+}
+.empty{font:italic 15px Georgia;color:#cadbd1aa;border:1px dashed #d1e4d233;padding:15px;border-radius:8px;text-align:center}
+.move{text-align:center;color:#ffe4ae;font-size:13px;min-height:20px}
+.centerline{display:flex;align-items:center;gap:12px;justify-content:center;margin:5px 0 9px;color:#e3c698;font-size:12px}
+.centerline:before,.centerline:after{content:'';height:1px;background:#d3bc815c;flex:1}
+.supply{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13px}
+.felt~nav{margin:8px 0}
+.felt~main{max-width:965px;margin:auto;display:flex;justify-content:center;align-items:start}
+.felt~main button{width:13%;max-width:122px}
+.fan{display:flex;justify-content:center;margin:0 auto 5px}
+.fan button{width:8%;max-width:31px;transform:rotate(var(--angle));margin:0 -1.6%}
+.fan button:disabled{opacity:1}
+dialog:has(.zoom){width:min(94%,760px)}
+.zoom{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:10px}
+.zoom button{margin:0;padding:4px;font-size:13px;max-width:135px}
+.zoom button:first-of-type:enabled{background:#162e39;color:inherit}
+dialog img.wide{width:100%;float:none;margin:0}
+@media(max-width:760px){
+.felt{padding:9px}.neighbors{gap:10px}.neighbors .layout{display:block}
+.neighbors .identity{font-size:11px;gap:3px}.identity button{font-size:18px}.identity small{display:block}
+.neighbors .land{margin-bottom:11%}.neighbors .rack{min-height:40px}
+.empty,.move,.supply{font-size:11px;padding:3px}.home .layout{grid-template-columns:42% 55%}
+.home .identity{font-size:12px}.felt~main{flex-wrap:wrap;gap:6px}.felt~main button{width:23%;font-size:11px}
+.fan button{width:12%;margin:0 -3%}.centerline{font-size:11px}
+}
 </style>
 <header><h1>Ⅶ · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
 <div id="table"></div><dialog id="modal"></dialog>
@@ -242,7 +296,7 @@ function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false){
  discard=[];waiting=null
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et '+cities[2]+'.'
- players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,cards:[],level:0,gold:3,war:0}))
+ players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0}))
  deal();render()
 }
 function play(index,a){
@@ -261,9 +315,10 @@ function play(index,a){
  let p=players[i];hands[i].splice(k,1);p.gold-=pay[0]
  players.forEach(q=>q.gold+=pay[q.i+1])
  if(action===3)p.used=Math.floor(t/6)
- if(action===0||action===3)p.cards.push(x)
+ p.move=[x.n,'Étape '+(p.level+1),'Vente · +3 pièces',x.n+' · offert'][action]
+ if(action===0||action===3)p.cards.push({...x,turn:t+1})
  if(action===1){
-  p.level++
+  bury(p)
   if(p.id===2)p.gold+=p.b?4:p.level===2?9:0
   if(p.b&&p.id===1)p.gold+=p.level===1?3:4
  }
@@ -293,7 +348,7 @@ function recover(i){
  const x=choices[i]
  if(!x)throw Error('Choix invalide')
  discard.splice(discard.indexOf(x),1)
- owner.cards.push(x)
+ owner.cards.push({...x,turn:t+1});owner.move+=' · '+x.n
  if(!owner.i)record.moves.at(-1)[2]=i
  msg+=' · Halicarnasse récupère '+x.n
  waiting=null
@@ -325,8 +380,9 @@ function lastCard(a){
  record.moves.at(-1)[2]=a
  p.gold-=pay[0]
  players.forEach(q=>q.gold+=pay[q.i+1])
- if(a===0){p.cards.push(x);income(p,x)}
- if(a===1)p.level++
+ p.move+=' · '+[x.n,'Étape supplémentaire','Vente'][a]
+ if(a===0){p.cards.push({...x,turn:t+1});income(p,x)}
+ if(a===1)bury(p)
  if(a===2){p.gold+=3;discard.push(x)}
  waiting=null
  modal.close()
@@ -339,15 +395,41 @@ function advance(){
  msg+=' · Bilan militaire cumulé de '+cities[0]+' : '+players[0].war+' pts'
  if(t<18)deal()
  }else if(t>6&&t<12)hands.unshift(hands.pop());else hands.push(hands.shift())
- render()
+ render(true)
 }
 function show(html){
  modal.innerHTML=html+'<button onclick="modal.close()">Fermer</button>';modal.showModal()
 }
-function help(){show(`<h2>Comment jouer</h2>Trois des sept cités sont tirées au sort sans doublon. Avant de jouer, retourne ta merveille pour comparer les faces. Les adversaires jouent face A. Le pouvoir scientifique de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Menu des cités</button>`)}
+function help(){show(`<h2>Comment jouer</h2>Clique sur une carte posée pour lire son effet ou sur une merveille pour voir toutes ses cartes. Les nouvelles poses sont entourées de doré. Trois des sept cités sont tirées au sort sans doublon. Avant de jouer, retourne ta merveille pour comparer les faces. Les adversaires jouent face A. Le pouvoir scientifique de Babylone optimise automatiquement ton score scientifique. Obtiens le plus de points en 3 âges de 6 tours. À chaque tour, construis une carte, sacrifie-la pour une étape ou vends-la. La main passe ensuite au voisin. La dernière carte est écartée.<p>Les ressources sont réutilisables à chaque tour. Les achats nécessaires se font automatiquement au meilleur prix. Un bâtiment déjà construit peut rendre une carte gratuite. Clique sur une cité pour voir ses cartes.</p>Chaque fin d’âge, compare tes boucliers à chaque voisin. Une victoire vaut 1, 3 puis 5 points, une défaite coûte 1 point. En science, additionne les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. En cas d’égalité, la fortune départage les cités.<p>Partie rapide avec deux adversaires automatiques et cinq guildes fixes.</p><button onclick="lobby()">Menu des cités</button>`)}
+const backs=['sw-ui/src/jsMain/resources/images/cards/back/age1.png','sw-ui/src/jsMain/resources/images/cards/back/age2.png','sw-ui/src/jsMain/resources/images/cards/back/age3.png']
+function bury(p){
+ p.level++
+ p.buried.push(t+1)
+}
 function inspect(i){
- let p=players[i]
- show('<h2>'+p.n+'</h2>'+stats(p)+'<p>'+stock(p)+'</p>'+p.cards.map(x=>'<p><b>'+x.n+'</b> · '+effect(x.e)+'</p>').join('')+'<hr>'+detail(p))
+ const p=players[i]
+ show(`<h2>${p.n} · Face ${p.b?'B':'A'}</h2><img class="wide" src="${board(p.id,p.b?'B':'A')}" alt="${p.n}">
+ <p>${stats(p)}</p><b>Production</b> · ${stock(p)}
+ <p>${costs(p).map((c,k)=>(k<p.level?'✓ ':'◇ ')+resources(c)+' → '+reward(p,k)).join('<br>')}</p>
+ <div class="zoom">${p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="">${x.n}</button>`).join('')}</div><p>${detail(p)}</p>`)
+}
+function look(i,j){
+ const p=players[i],x=p.cards[j]
+ show(`<img src="${path}cards/${x.id}.png" alt="${x.n}"><small>${p.n} · TOUR ${x.turn}</small><h2>${x.n}</h2><p>${effect(x.e)}</p><hr><button onclick="inspect(${i})">Voir la cité</button>`)
+}
+function seat(i,animate){
+ const p=players[i],face=p.b?'B':'A'
+ const marker=turn=>turn===t?'fresh'+(animate?' landing':''):''
+ const piles=['brune','grise','jaune','bleue','verte','rouge','violette'].map(c=>{
+  const cards=p.cards.map((x,j)=>({x,j})).filter(({x})=>color(x.e)===c)
+  return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="${x.n}"></button>`).join('')}</div>`:''
+ }).join('')
+ return `<div class="seat ${i?'':'home'}">
+ <div class="identity"><button onclick="inspect(${i})"><small>${['VOUS','EST →','← OUEST'][i]}</small>${p.n} · ${face}</button><span>${stats(p)}</span></div>
+ <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
+ <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
+ <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
+ <div class="move">${p.move||''}</div></div>`
 }
 function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
 function caption(p,x){
@@ -363,14 +445,17 @@ function choose(k){
 }
 const stats=p=>`<b>● ${p.gold}</b> pièces　 ⚔ ${shields(p)}　 ◆ ${p.level}/${costs(p).length}　 ★ ${total(p)} pts`
 const stock=p=>(production(p)+(p.id===3&&p.level>=(p.b?1:2)?(p.b&&p.level>=2?' BPAM VYT':''):'')).trim().split(' ').concat(p.cards.filter(x=>['forum','caravansery'].includes(x.id)).map(x=>x.e)).map(r=>resources(r).replaceAll(' + ','/')).join(' · ')
-function render(){
+function render(animate=false){
  if(replaying)return
  const status=save()
  let p=players[0],end=t===18
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
- table.innerHTML=`<section>${[2,1].map(i=>`<button onclick="inspect(${i})"><small>${i===2?'← OUEST':'EST →'} · AUTO</small><h3>${cities[i]}</h3>${stats(players[i])}</button>`).join('')}</section>
- <article><img src="${board(p.id,p.b?'B':'A')}" alt="${p.n}"><aside><small>VOTRE CITÉ</small><h2>${p.n}</h2><div>Face ${p.b?'B':'A'} · ${costs(p).length} étapes</div>${stats(p)}<br><b>Production</b> · ${stock(p)}<br>${p.level<costs(p).length?'Étape suivante · '+resources(costs(p)[p.level])+' → '+reward(p,p.level):'Merveille achevée'}<p><button onclick="inspect(0)">Voir ma cité · ${p.cards.length} cartes</button></p></aside></article>
+ table.innerHTML=`<div class="felt">
+ <div class="neighbors">${[2,1].map(i=>'<div>'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
+ <div class="centerline">${t?'Dernières poses en doré':'Cliquez sur une merveille pour voir sa cité'}</div>
+ ${seat(0,animate)}
+ <div class="supply"><span><b>Production</b> · ${stock(p)}</span><span>${p.level<costs(p).length?'Étape suivante · '+resources(costs(p)[p.level])+' → '+reward(p,p.level):'Merveille achevée'}</span></div></div>
  ${end?`<nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav>${ranking.map(q=>'<p><b>'+q.n+' · '+total(q)+' pts</b><br>'+detail(q)+'</p>').join('')}`:
  `<nav><h2>Votre main</h2><span>${hands[0].length} cartes · Choisissez une action</span></nav><main>${hands[0].map((x,k)=>`<button onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`

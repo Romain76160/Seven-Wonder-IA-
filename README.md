@@ -1,6 +1,6 @@
 # Seven Wonders IA
 
-[Télécharger le jeu HTML](https://github.com/Romain76160/Seven-Wonder-IA-/releases/download/html-v1/Seven-Wonders.html) · [Télécharger Docker](https://github.com/Romain76160/Seven-Wonder-IA-/releases/download/html-v1/Seven-Wonders-Docker.zip)
+[Télécharger le jeu HTML](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders.html) · [Télécharger Docker](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders-Docker.zip)
 
 Ouvre le fichier HTML dans ton navigateur pour jouer hors ligne avec Gizeh contre deux adversaires. Cette adaptation solo simplifiée est indépendante du [projet Kotlin multijoueur](seven-wonders-main/).
 
@@ -17,4 +17,4 @@ Après toute modification du catalogue, lancer `python3 tools/check_assets.py` d
 
 Pour ajouter une illustration, placer le fichier dans assets/images et ajouter les champs file (chemin relatif à assets), source et licence à l’entrée correspondante. Vérifier les droits de diffusion avant publication. Réserver assets/local aux fichiers de travail exclus de Git.
 
-Ce premier lot contient uniquement des symboles génériques pour l’interface. 
+Ce premier lot contient uniquement des symboles génériques pour l’interface.

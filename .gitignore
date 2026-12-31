@@ -1,0 +1,4 @@
+/assets/local/
+.DS_Store
+__pycache__/
+.venv/

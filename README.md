@@ -2,7 +2,7 @@
 
 [Télécharger le jeu HTML](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders.html) · [Télécharger Docker](https://github.com/Romain76160/Seven-Wonder-IA-/raw/refs/heads/main/downloads/Seven-Wonders-Docker.zip)
 
-Ouvre le fichier HTML dans ton navigateur pour jouer hors ligne avec Gizeh contre deux adversaires. Cette adaptation solo simplifiée est indépendante du [projet Kotlin multijoueur](seven-wonders-main/).
+Ouvre le fichier HTML dans ton navigateur pour jouer hors ligne avec Gizeh, Rhodes ou Éphèse contre deux adversaires. La dernière partie en cours se sauvegarde dans le navigateur si le stockage local est disponible. Cette adaptation solo simplifiée est indépendante du [projet Kotlin multijoueur](seven-wonders-main/).
 
 Pour héberger le jeu avec le cookie SSO TeamAmour, suis le [guide Docker](seven-wonders-main/web/). Le SSO protège uniquement la version hébergée. Le fichier autonome est public. Les paramètres du SSO réel restent à vérifier.
 

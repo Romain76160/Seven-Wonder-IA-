@@ -179,7 +179,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .settings h3,.room h2,.setup h2,dialog h2{font:normal 32px Georgia;margin:0}
 .settings label{display:flex;align-items:center;justify-content:space-between;color:var(--dim)}
 #capacity{margin:0;min-width:76px;text-align:center}
-.gold,dialog button:first-of-type:enabled:not(.zoom button,.leaders button){background:linear-gradient(#ffe1a5,#e6b568);color:#251d12;font-weight:650;border:1px solid #ffe4ab}
+.gold,dialog button:first-of-type:enabled:not(.zoom button,.leaders button,.sides button,.paging button,.viewerTop button){background:linear-gradient(#ffe1a5,#e6b568);color:#251d12;font-weight:650;border:1px solid #ffe4ab}
 #online{margin:0;width:100%;display:grid;grid-template-columns:1fr auto;gap:10px;font-size:14px;color:var(--dim);line-height:1.45}
 #online>button:first-child{grid-column:1/-1}
 #invite{text-transform:uppercase;min-width:0;width:100%;letter-spacing:1px}
@@ -460,6 +460,44 @@ body.noScore .felt .others b{font-size:14px}
  .felt.all .neighbors>.direct:not(.chart){align-self:start;margin-top:8px}
  .felt.all .neighbors:has(>.direct:nth-child(2)+.direct:last-child)>.direct:not(.chart){align-self:center}
  .felt.all .neighbors>.far:not(.chart){max-width:400px;width:100%;justify-self:center}
+}
+
+/* Inspection des plateaux et des cartes */
+.seat,.neighbors>.direct,.neighbors>.far{cursor:zoom-in}
+.neighbors>div:has(.seat):hover{outline:1px solid #e8c884}
+dialog:has(.cityView),dialog:has(.cardView){width:min(96vw,1160px);max-width:96vw;max-height:94dvh;padding:0;scrollbar-color:#ad8956 #112731}
+dialog:has(.cardView){width:min(95vw,870px)}
+.viewerTop{position:sticky;top:0;background:#0d252c;z-index:3;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);padding:10px 20px;gap:8px}
+.viewerTop h2{margin:0;font-size:26px}
+dialog .viewerTop button:first-of-type:enabled{margin:0;width:auto;background:#18333c;color:#ffe0a6;padding:8px 14px}
+.cityView,.cardView{padding:18px 22px 24px}
+.cityGrid,.cardView{display:grid;grid-template-columns:58% 1fr;gap:24px;align-items:center}
+.cityGrid>div,.cardView>div{min-width:0}
+.cityView .wide{box-shadow:0 6px 18px #0007}
+.cityView .metrics{gap:16px;font-size:17px}
+.cityView .tokens{margin:6px 0 14px}
+.cityView .tokens img{width:26px;height:26px}
+.cityView .step{padding:7px 0}
+.cityView .step.built b{color:#b4ffca;border-color:#76cc9a}
+.cityView .zoom{display:flex;flex-wrap:wrap;gap:12px}
+.cityView .zoom button,.cityView .zoom button:first-of-type:enabled{width:calc((100% - 72px)/7);max-width:none;padding:5px;background:#0b2129;color:#fcefd7;border-color:var(--edge)}
+.cityView .zoom button:hover{border-color:var(--accent)}
+.cityView .zoom img{float:none;margin:0 0 5px;width:100%}
+.cardView{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.cardView>img{display:block;width:100%;height:auto;max-height:73dvh;object-fit:contain;float:none;margin:0;filter:drop-shadow(0 8px 12px #0008)}
+.cardView h2{font-size:clamp(24px,3vw,38px)}
+.cardView .act{padding:14px 10px}
+.cardView .paging button{width:auto;margin:0}
+@media(max-width:780px){
+ .cityGrid{display:block}.cityView,.cardView{padding:12px}
+ .cityView .sides{margin-bottom:14px}
+ .cityView .zoom button,.cityView .zoom button:first-of-type:enabled{width:calc((100% - 24px)/3)}
+ .viewerTop{padding:8px 12px}.viewerTop h2{font-size:20px}
+ .cityView .metrics{gap:10px;font-size:15px}
+}
+@media(max-width:620px){
+ .cardView{display:block}.cardView>img{max-height:45dvh;margin:0 auto 15px}
+ .cardView h2,.cardView p{margin:4px 0}.cardView .act{padding:10px}
 }
 </style>
 <header><h1>VII · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
@@ -900,17 +938,29 @@ function ring(){
   return `<button onclick="inspect(${i})" title="${p.n} · Voisins : ${near(p).map(q=>q.n).join(' et ')}" class="${i===0?'here':i===1||i===size-1?'linked':''}" style="left:${x}%;top:${y}%">${p.n}${i===0?'<span>VOUS</span>':''}</button>`
  }).join('')}</div>`
 }
+function viewer(title,content){
+ modal.innerHTML=`<div class="viewerTop"><h2>${title}</h2><button autofocus onclick="modal.close()">Fermer</button></div>${content}`
+ if(!modal.open)modal.showModal()
+ modal.querySelector('[autofocus]').focus({preventScroll:true})
+ modal.scrollTop=0
+}
 function inspect(i){
- const p=players[i]
- show(`<h2>${p.n} · Face ${p.b?'B':'A'}</h2><img class="wide" src="${board(p.id,p.b?'B':'A')}" alt="${p.n}">
+ const p=players[i],face=p.b?'B':'A'
+ const buildings=p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${images[x.id]}" alt="">${x.n}</button>`).join('')
+ viewer(p.n+' · Face '+face,`<div class="cityView"><div class="cityGrid"><div>
+ <img class="wide" src="${board(p.id,face)}" alt="${p.n}">
  <div class="sides">${near(p).map((q,k)=>`<button onclick="inspect(${q.i})"><span>${k?(i?'À sa droite →':'À votre droite →'):(i?'← À sa gauche':'← À votre gauche')}</span>${q.n}${q.i===0?' · Vous':''}</button>`).join('')}</div>
- <p>${stats(p)}</p><b>Production</b> · ${stock(p)}
- <p>${costs(p).map((c,k)=>(k<p.level?'✓ ':'◇ ')+resources(c)+' → '+reward(p,k)).join('<br>')}</p>
- <div class="zoom">${p.cards.map((x,j)=>`<button onclick="look(${i},${j})"><img src="${images[x.id]}" alt="">${x.n}</button>`).join('')}</div><p>${detail(p)}</p>`)
+ </div><div>${stats(p)}<p><small>PRODUCTION</small><br>${tokens(groups(p))}</p>
+ ${costs(p).map((c,k)=>`<div class="step ${k<p.level?'built':''}"><b>${k<p.level?'✓':k+1}</b><span>${resources(c)}<strong>${reward(p,k)}</strong></span></div>`).join('')}
+ </div></div><h3>Bâtiments · ${p.cards.length}</h3>
+ <div class="zoom">${buildings||'Aucun bâtiment posé pour le moment.'}</div><p>${detail(p)}</p></div>`)
 }
 function look(i,j){
- const p=players[i],x=p.cards[j]
- show(`<img src="${images[x.id]}" alt="${x.n}"><small>${p.n} · TOUR ${x.turn}</small><h2>${x.n}</h2><p>${effect(x.e)}</p><hr><button onclick="inspect(${i})">Voir la cité</button>`)
+ const p=players[i],x=p.cards[j],n=p.cards.length
+ viewer(p.n+' · Tour '+x.turn,`<div class="cardView"><img src="${images[x.id]}" alt="${x.n}"><div>
+ <small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>
+ ${n>1?`<div class="paging"><button aria-label="Carte précédente" onclick="look(${i},${(j+n-1)%n})">←</button><span>${j+1} / ${n}</span><button aria-label="Carte suivante" onclick="look(${i},${(j+1)%n})">→</button></div>`:''}
+ <button onclick="inspect(${i})">Voir la cité de ${p.n}</button></div></div>`)
 }
 function seat(i,animate){
  const p=players[i],face=p.b?'B':'A'
@@ -937,7 +987,7 @@ function choose(k){
  if(remote?.locked)return
  let p=players[0],x=hands[0][k],opts=options(p,x)
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
- show(`<img src="${images[x.id]}"><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}<hr>${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}`)
+ viewer('Votre main',`<div class="cardView"><img src="${images[x.id]}" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
 }
 const icon=(file,label)=>`<img src="${images['token/'+file+'.png']}" title="${label}" alt="${label}">`
 const stats=p=>`<span class="metrics"><span>${icon('coin','Pièces')}${p.gold}</span><span>${icon('military/shield','Boucliers')}${shields(p)}</span><span title="Étapes construites">◆ ${p.level}/${costs(p).length}</span><span>${icon('laurel-blue','Points')}${total(p)}</span></span>`
@@ -1096,6 +1146,17 @@ function render(animate=false){
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
+document.addEventListener('click',e=>{
+ if(e.target.closest('button,dialog')||modal.open)return
+ const zone=e.target.closest('.neighbors>.direct,.neighbors>.far,.home')
+ const seat=zone?.matches('.seat')?zone:zone?.querySelector('.seat')
+ if(seat)inspect(players.findIndex(p=>p.id===Number(seat.dataset.city)))
+})
+modal.addEventListener('click',e=>{
+ if(e.target!==modal||!modal.querySelector('.viewerTop'))return
+ const r=modal.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
+})
 // Les gestes restent dans le navigateur. Les règles valident chaque pose.
 let drag=null
 function targetAt(e){

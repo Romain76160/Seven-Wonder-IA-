@@ -499,9 +499,37 @@ dialog .viewerTop button:first-of-type:enabled{margin:0;width:auto;background:#1
  .cardView{display:block}.cardView>img{max-height:45dvh;margin:0 auto 15px}
  .cardView h2,.cardView p{margin:4px 0}.cardView .act{padding:10px}
 }
+
+.payments{display:grid;gap:6px;max-height:26vh;overflow:auto}
+.payments label{padding:10px;border:1px solid #ffffff44;border-radius:6px;cursor:pointer}
+.payments label:has(:checked){background:#235947;border-color:#ffc876}
+.payments input{accent-color:#e7bf73}
+.volume{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:20px auto}
+.volume input{width:50%;accent-color:#efc471}
+.warToken{display:inline-grid;place-items:center;min-width:21px;height:21px;border-radius:50%;font:bold 12px Georgia;background:#254e68;color:#fff4d8;border:1px solid #ffca79;box-shadow:0 2px 3px #0007;margin:1px}
+.negative{background:#832e27}
+.markers{text-align:center}.markers:empty{display:none}
+.home .markers{grid-column:1/-1}
+.person,.signature{display:inline-flex;align-items:center;gap:5px;max-width:100%;font:13px system-ui;color:#dcdece;overflow-wrap:anywhere}
+.signature{display:flex;justify-content:center}.signature em{color:#8bffa4;font-weight:bold}
+.person i{position:relative;display:grid;place-items:center;border-radius:50%;background:#345553;color:#ffdca1;overflow:hidden;flex:none;width:24px;height:24px}
+.person img{position:absolute;width:100%;height:100%;object-fit:cover}
+.room li{flex-wrap:wrap}.room li .person{margin:0}.room li button{margin:0;padding:4px 8px;font-size:12px}
+#social{position:fixed;bottom:12px;right:12px;z-index:95}
+#social details{background:#112e34;border:1px solid #bb935f;border-radius:12px;padding:10px;box-shadow:0 5px 25px #0006}
+#social details[open]{width:min(360px,92vw)}
+.messages{max-height:40vh;overflow:auto;overflow-wrap:anywhere;font-size:14px;padding:8px 0}
+#social form{display:flex;gap:5px}#social input{min-width:0;flex:1}
+#timer{font-weight:bold;color:#ffda91}#timer:empty{display:none}
+body:has(.felt) footer{padding-right:70px}
+.passing{position:fixed;top:0;left:0;z-index:60;width:34px;pointer-events:none;border-radius:4px;box-shadow:0 2px 9px #0009}
+@media(min-width:1001px) and (hover:hover){.neighbors .seat{transition:transform .23s}.neighbors .seat:hover{transform:scale(1.055);position:relative;z-index:3}}
+@media(prefers-reduced-motion:no-preference){.buried img.landing{animation:build .7s ease-out}@keyframes build{from{transform:translateY(50%) rotate(9deg);opacity:0}to{transform:none;opacity:1}}}
+@media(max-width:760px){body:has(.felt) header{display:flex;flex-wrap:wrap;justify-content:center}#social{bottom:5px;right:5px}#social details{padding:7px}body:has(.felt) #age{padding:0}}
+.metrics .coinPile{display:inline-grid;margin-right:3px}.metrics .coinPile img{grid-area:1/1;transform:translateY(calc(-2px * var(--n)))}
 </style>
-<header><h1>VII · Seven Wonders</h1><span id="age"></span><button onclick="help()">Règles</button></header>
-<div id="table"></div><dialog id="modal"></dialog>
+<header><h1>VII · Seven Wonders</h1><span id="age"></span><span id="timer"></span><button onclick="mixer()">Son</button><button onclick="help()">Règles</button></header>
+<div id="social" hidden><details><summary>Chat</summary><div class="messages"></div><form onsubmit="chatSubmit(this);return false"><input name="note" maxlength="240" placeholder="Message au salon" required><button>Envoyer</button></form></details></div><div id="table"></div><dialog id="modal"></dialog>
 <script>
 const path='sw-ui/src/jsMain/resources/images/'
 const decks=[
@@ -586,7 +614,23 @@ strategistsguild Stratèges PMMT stratèges`
 let size=3,remote=null
 const near=p=>[players[(p.i+size-1)%size],players[(p.i+1)%size]]
 const money=()=>Array(size+1).fill(0)
+const deckSizes=[{"claypit":[1,1,1,1,1],"claypool":[1,1,2,2,2],"excavation":[0,1,1,1,1],"forestcave":[0,0,1,1,1],"lumberyard":[1,2,2,2,2],"mine":[0,0,0,1,1],"orevein":[1,2,2,2,2],"stonepit":[1,1,2,2,2],"timberyard":[1,1,1,1,1],"treefarm":[0,0,0,1,1],"glassworks":[1,1,1,2,2],"loom":[1,1,1,2,2],"press":[1,1,1,2,2],"easttradingpost":[1,1,1,1,2],"marketplace":[1,1,1,2,2],"tavern":[0,1,2,2,3],"westtradingpost":[1,1,1,1,2],"altar":[1,1,2,2,2],"baths":[1,1,1,1,2],"pawnshop":[0,1,1,1,2],"theater":[1,1,1,2,2],"apothecary":[1,1,2,2,2],"scriptorium":[1,2,2,2,2],"workshop":[1,1,1,1,2],"barracks":[1,1,2,2,2],"guardtower":[1,2,2,2,2],"stockade":[1,1,1,1,2]},{"brickyard":[1,2,2,2,2],"foundry":[1,2,2,2,2],"quarry":[1,2,2,2,2],"sawmill":[1,2,2,2,2],"glassworks":[1,1,2,2,2],"loom":[1,1,2,2,2],"press":[1,1,2,2,2],"bazar":[0,1,1,1,2],"caravansery":[1,1,2,3,3],"forum":[1,1,1,2,3],"vineyard":[1,1,1,2,2],"aqueduct":[1,1,1,1,2],"courthouse":[1,1,2,2,2],"statue":[1,1,1,1,2],"temple":[1,1,1,2,2],"dispensary":[1,2,2,2,2],"laboratory":[1,1,2,2,2],"library":[1,1,1,2,2],"school":[1,1,1,1,2],"archeryrange":[1,1,1,2,2],"stables":[1,1,2,2,2],"trainingground":[0,1,1,2,3],"walls":[1,1,1,1,2]},{"arena":[1,1,2,2,3],"chamberofcommerce":[0,1,1,2,2],"haven":[1,2,2,2,2],"lighthouse":[1,1,1,2,2],"gardens":[1,2,2,2,2],"palace":[1,1,1,1,2],"pantheon":[1,1,1,2,2],"senate":[1,1,2,2,2],"townhall":[1,1,2,3,3],"academy":[1,1,1,1,2],"lodge":[1,1,1,2,2],"observatory":[1,1,1,1,2],"study":[1,1,2,2,2],"university":[1,2,2,2,2],"arsenal":[1,2,2,2,3],"circus":[0,1,2,3,3],"fortifications":[1,1,1,1,2],"siegeworkshop":[1,1,2,2,2]}]
+const specs={"claypit":["1",[],[],[1,1,1,1,1]],"claypool":["",[],[],[1,1,2,2,2]],"excavation":["1",[],[],[0,1,1,1,1]],"forestcave":["1",[],[],[0,0,1,1,1]],"lumberyard":["",[],[],[1,2,2,2,2]],"mine":["1",[],[],[0,0,0,1,1]],"orevein":["",[],[],[1,2,2,2,2]],"stonepit":["",[],[],[1,1,2,2,2]],"timberyard":["1",[],[],[1,1,1,1,1]],"treefarm":["1",[],[],[0,0,0,1,1]],"glassworks":["",[],[],[1,1,2,2,2]],"loom":["",[],[],[1,1,2,2,2]],"press":["",[],[],[1,1,2,2,2]],"easttradingpost":["",[],["forum"],[1,1,1,1,2]],"marketplace":["",[],["caravansery"],[1,1,1,2,2]],"tavern":["",[],[],[0,1,2,2,3]],"westtradingpost":["",[],["forum"],[1,1,1,1,2]],"altar":["",[],["temple"],[1,1,2,2,2]],"baths":["P",[],["aqueduct"],[1,1,1,1,2]],"pawnshop":["",[],[],[0,1,1,1,2]],"theater":["",[],["statue"],[1,1,1,2,2]],"apothecary":["T",[],["stables","dispensary"],[1,1,2,2,2]],"scriptorium":["Y",[],["courthouse","library"],[1,2,2,2,2]],"workshop":["V",[],["archeryrange","laboratory"],[1,1,1,1,2]],"barracks":["M",[],[],[1,1,2,2,2]],"guardtower":["A",[],[],[1,2,2,2,2]],"stockade":["B",[],[],[1,1,1,1,2]],"brickyard":["1",[],[],[1,2,2,2,2]],"foundry":["1",[],[],[1,2,2,2,2]],"quarry":["1",[],[],[1,2,2,2,2]],"sawmill":["1",[],[],[1,2,2,2,2]],"bazar":["",[],[],[0,1,1,1,2]],"caravansery":["BB",["marketplace"],["lighthouse"],[1,1,2,3,3]],"forum":["AA",["easttradingpost","westtradingpost"],["haven"],[1,1,1,2,3]],"vineyard":["",[],[],[1,1,1,2,2]],"aqueduct":["PPP",["baths"],[],[1,1,1,1,2]],"courthouse":["AAT",["scriptorium"],[],[1,1,2,2,2]],"statue":["BMM",["theater"],["gardens"],[1,1,1,1,2]],"temple":["BAV",["altar"],["pantheon"],[1,1,1,2,2]],"dispensary":["MMV",["apothecary"],["arena","lodge"],[1,2,2,2,2]],"laboratory":["AAY",["workshop"],["siegeworkshop","observatory"],[1,1,2,2,2]],"library":["PPT",["scriptorium"],["senate","university"],[1,1,1,2,2]],"school":["BY",[],["academy","study"],[1,1,1,1,2]],"archeryrange":["BBM",["workshop"],[],[1,1,1,2,2]],"stables":["BMA",["apothecary"],[],[1,1,2,2,2]],"trainingground":["BMM",[],["circus"],[0,1,1,2,3]],"walls":["PPP",[],["fortifications"],[1,1,1,1,2]],"arena":["PPM",["dispensary"],[],[1,1,2,2,3]],"chamberofcommerce":["AAY",[],[],[0,1,1,2,2]],"haven":["BMT",["forum"],[],[1,2,2,2,2]],"lighthouse":["PV",["caravansery"],[],[1,1,1,2,2]],"gardens":["BAA",["statue"],[],[1,2,2,2,2]],"palace":["BPMAVYT",[],[],[1,1,1,1,2]],"pantheon":["MAAVYT",["temple"],[],[1,1,1,2,2]],"senate":["BBPM",["library"],[],[1,1,2,2,2]],"townhall":["PPMV",[],[],[1,1,2,3,3]],"academy":["PPPV",["school"],[],[1,1,1,1,2]],"lodge":["AAYT",["dispensary"],[],[1,1,1,2,2]],"observatory":["MMVT",["laboratory"],[],[1,1,1,1,2]],"study":["BYT",["school"],[],[1,1,2,2,2]],"university":["BBVY",["library"],[],[1,2,2,2,2]],"arsenal":["BBMT",[],[],[1,2,2,2,3]],"circus":["PPPM",["trainingground"],[],[0,1,2,3,3]],"fortifications":["PMMM",["walls"],[],[1,1,1,1,2]],"siegeworkshop":["BAAA",["laboratory"],[],[1,1,2,2,2]],"buildersguild":["PPAAV",[],[],[0,0,0,0,0]],"craftsmensguild":["PPMM",[],[],[0,0,0,0,0]],"magistratesguild":["BBBPT",[],[],[0,0,0,0,0]],"philosophersguild":["AAAYT",[],[],[0,0,0,0,0]],"scientistsguild":["BBMMY",[],[],[0,0,0,0,0]],"shipownersguild":["BBBVY",[],[],[0,0,0,0,0]],"spiesguild":["AAAV",[],[],[0,0,0,0,0]],"strategistsguild":["PMMT",[],[],[0,0,0,0,0]],"tradersguild":["VYT",[],[],[0,0,0,0,0]],"workersguild":["BPMMA",[],[],[0,0,0,0,0]]}
+const catalogue=Object.fromEntries([...decks,additions,'scientistsguild Scientifiques BBMMY savants'].flatMap(d=>d.split('\n')).filter(Boolean).map(line=>{
+ const x=parse(line),[c,links,children,qty]=specs[x.id]
+ return [x.id,{...x,c,links,children,qty}]
+}))
 function pack(age){
+ if(record?.version===4){
+  const pool=Object.keys(counts[age]).flatMap(id=>Array(deckSizes[age][id][size-3]).fill(catalogue[id]))
+  if(age===2){
+   const guilds=Object.values(catalogue).filter(x=>color(x.e)==='violette')
+   for(let j=0;j<size+2;j++)pool.push(guilds.splice(Math.floor(random()*guilds.length),1)[0])
+  }
+  if(pool.length!==size*7)throw Error('Paquet incomplet')
+  return pool
+ }
+
  const base=decks[age].split('\n').map(parse)
  if(size===3)return base
  const all=Object.fromEntries([...base,...additions.split('\n').map(parse)].map(x=>[x.id,x]))
@@ -603,8 +647,18 @@ const labels=['Gizeh','Rhodes','Éphèse','Alexandrie','Babylone','Halicarnasse'
 const names={P:'pierre',M:'minerai',A:'argile',B:'bois',V:'verre',T:'tissu',Y:'papyrus',1:'1 pièce'}
 const resources=s=>[...s].map(x=>names[x]).join(' + ')||'Gratuit'
 const guild={PB:'brune',PG:'grise',PJ:'jaune',Vg:'rouge',Pg:'verte',magistrats:'bleue'}
-const special={bâtisseurs:'1 pt par étape chez vous et vos voisins',armateurs:'1 pt par carte brune, grise ou violette chez vous',stratèges:'1 pt par défaite des voisins'}
+const special={savants:"Un symbole scientifique au choix",bâtisseurs:'1 pt par étape chez vous et vos voisins',armateurs:'1 pt par carte brune, grise ou violette chez vous',stratèges:'1 pt par défaite des voisins'}
+function scienceScore(p,extra=0){
+ const v=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
+ function optimum(arr,n){
+  if(!n)return arr.reduce((s,x)=>s+x*x,0)+7*Math.min(...arr)
+  return Math.max(...arr.map((_,i)=>optimum(arr.map((x,j)=>x+Number(i===j)),n-1)))
+ }
+ return optimum(v,extra+Number(has(p,'savants'))+Number(p.id===4&&p.level>=(p.b?3:2)))
+}
 function guildValue(p,e){
+ if(e==='savants')return scienceScore(p,1)-scienceScore(p)
+
  if(e==='bâtisseurs')return p.level+near(p).reduce((a,q)=>a+q.level,0)
  if(e==='armateurs')return by(p,'brune')+by(p,'grise')+by(p,'violette')
  if(e==='stratèges')return near(p).reduce((a,q)=>a+q.losses,0)
@@ -682,7 +736,7 @@ function readSave(){
   const r=JSON.parse(localStorage.getItem(key))
   if(r && [3,4,5,6,7].includes(r.size??3) && Number.isInteger(r.city) && labels[r.city] && Number.isInteger(r.seed) &&
      Array.isArray(r.moves) && r.moves.length<18 &&
-     r.moves.every(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isInteger)))return r
+     r.moves.every(m=>Array.isArray(m)&&[3,4].includes(m.length)&&m.every(Number.isInteger)))return r
  }catch{}
 }
 function save(){
@@ -695,10 +749,10 @@ function resume(){
  replaying=true
  try{
   size=r.size||3
-  start(r.seed,r.b===true)
-  for(const [k,a,pick] of r.moves){
+  start(r.seed,r.b===true,r.version||3)
+  for(const [k,a,pick,route=0] of r.moves){
    if(!hands[0][k]||![0,1,2,3].includes(a)||!options(players[0],hands[0][k])[a])throw Error()
-   play(k,a)
+   play(k,a,route)
    if(waiting?.last)lastCard(pick)
    else if(waiting && pick>=0)recover(pick)
    if(waiting)throw Error()
@@ -720,7 +774,7 @@ function lobby(){
  <button class="gold" onclick="newGame()">Jouer avec les bots</button><div id="online"></div></div></div>
  <div class="galleryTitle"><h2>Les sept cités</h2><span>Explorez les deux faces avant le tirage au sort.</span></div>
  <div id="choices">${labels.map((n,id)=>`<button class="tile" onclick="guide(${id})"><img src="${board(id)}" alt=""><strong>${n}</strong><span>Départ · ${names['PMYVATB'[id]]}</span></button>`).join('')}</div></div>`
- onlineMenu()
+ onlineMenu();soundtrack();syncRoom()
 }
 function newGame(){
  size=Number(document.querySelector("#capacity").value)
@@ -730,14 +784,44 @@ const by=(p,k)=>p.cards.filter(x=>color(x.e)===k).length
 const has=(p,e)=>p.cards.some(x=>x.e===e)
 const shields=p=>p.cards.reduce((s,x)=>s+(x.e.includes('!')?x.e.length:0),p.id===1?(p.b?p.level:p.level>=2?2:0):0)
 function scores(p){
- let science=[...'CRL'].map(e=>p.cards.filter(x=>x.e===e).length)
- const evaluate=v=>v.reduce((sum,n)=>sum+n*n,0)+7*Math.min(...v)
- const sciencePoints=p.id===4&&p.level>=(p.b?3:2)?Math.max(...science.map((_,i)=>evaluate(science.map((n,j)=>n+Number(i===j))))):evaluate(science)
- return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?pointsB[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+guildValue(p,x.e),0)]
+ const sciencePoints=scienceScore(p)
+ return [p.cards.reduce((s,x)=>s+(+x.e||0),0),p.b?pointsB[p.id].slice(0,p.level).reduce((a,b)=>a+b,0):[0,3,p.id?3:8,p.id?10:15][p.level],sciencePoints,p.war,Math.floor(p.gold/3),bonus(p),copied(p)+p.cards.reduce((s,x)=>s+(x.e==="savants"?0:guildValue(p,x.e)),0)]
 }
 const total=p=>scores(p).reduce((a,b)=>a+b)
 function bonus(p){return 2*has(p,'chambre')*by(p,'grise')+has(p,'port')*by(p,'brune')+has(p,'phare')*by(p,'jaune')+has(p,'arène')*p.level}
 function production(p){return 'PMYVATB'[p.id]+' '+p.cards.filter(x=>['brune','grise'].includes(color(x.e))).map(x=>x.e.replace('+',' ')).join(' ')}
+// Chaque production ne peut satisfaire qu’un seul symbole du coût.
+function routes(p,c){
+ if(c==null)return []
+ if(c==='1')return p.gold?[[1,...Array(size).fill(0)]]:[]
+ const neighbours=near(p)
+ let states=new Map([['0:0:0',{mask:0,pay:money()}]])
+ for(const q of [p,...neighbours]){
+  for(const r of groups(q,q!==p)){
+   const next=new Map(states)
+   for(const {mask,pay} of states.values())for(let j=0;j<c.length;j++){
+    if(mask&(1<<j)||!r.includes(c[j]))continue
+    const raw='BPAM'.includes(c[j])
+    const cheap=raw?(p.b&&p.id===6&&p.level>=1)||has(p,q===neighbours[0]?'ouest':'est'):has(p,'marché')
+    const cost=q===p?0:cheap?1:2
+    if(pay[0]+cost>p.gold)continue
+    const m=mask|(1<<j),z=pay.slice()
+    z[0]+=cost;z[q.i+1]+=cost
+    next.set(m+':'+neighbours.map(n=>z[n.i+1]).join(':'),{mask:m,pay:z})
+   }
+   states=next
+  }
+ }
+ const possible=[...states.values()].filter(r=>r.mask===(1<<c.length)-1).map(r=>r.pay)
+ return possible.filter(z=>!possible.some(y=>y[0]<z[0]&&neighbours.every(n=>y[n.i+1]<=z[n.i+1]))).sort((a,b)=>a[0]-b[0]||a[neighbours[0].i+1]-b[neighbours[0].i+1])
+}
+function ways(p,x,a){
+ const first=options(p,x)[a]
+ if(!first)return []
+ if(a>1||first[0]===0)return [first]
+ const choices=routes(p,a===1?costs(p)[p.level]:x.c)
+ return choices.sort((u,v)=>Number(v.every((n,i)=>first[i]===n))-Number(u.every((n,i)=>first[i]===n)))
+}
 function price(p,c){
  if(c==null)return null
  if(c==='1')return p.gold?[1,...Array(size).fill(0)]:null
@@ -772,30 +856,31 @@ function deal(){
  let cards=pack(t/6)
  hands=players.map(()=>Array.from({length:7},()=>cards.splice(Math.floor(random()*cards.length),1)[0]))
 }
-function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false){
+function start(initial=crypto.getRandomValues(new Uint32Array(1))[0],b=false,version=4){
  seed=initial
  const ids=draw()
- record={size,b,city:ids[0],seed:initial,moves:[]}
+ record={version,size,b,city:ids[0],seed:initial,moves:[]}
  discard=[];waiting=null
  cities=ids.map(id=>labels[id])
  modal.close();t=0;msg='Tirage · Vous jouez avec '+cities[0]+' contre '+cities[1]+' et les autres cités.'
  players=cities.map((n,i)=>({n,i,id:ids[i],b:i===0&&b,buried:[],cards:[],level:0,gold:3,war:0,losses:0,log:[]}))
+ if(version===4)for(const p of players.slice(1))p.b=random()<.5
  deal();render()
 }
 let commands=null
-function play(index,a){
- if(remote)return sendRoom('move',{k:index,a,turn:t})
+function play(index,a,route=0){
+ if(remote)return sendRoom('move',{k:index,a,route,turn:t})
  if(waiting)return
  let moves=players.map((p,i)=>{
- if(commands?.[i]){const [k,action]=commands[i],x=hands[i][k];return {k,action,x,pay:options(p,x)[action]}}
+ if(commands?.[i]){const [k,action,pathIndex=0]=commands[i],x=hands[i][k];return {k,action,x,pay:ways(p,x,action)[pathIndex]}}
  let k=i?Math.floor(random()*hands[i].length):index
  let x=hands[i][k],opts=options(p,x)
  let action=i?(opts[1]&&random()<.3?1:opts[0]?0:opts[1]?1:2):a
  if(i&&action===2&&opts[3])action=3
- return {x,k,action,pay:opts[action]}
+ return {x,k,action,pay:!i&&route?ways(p,x,action)[route]:opts[action]}
  })
  if(!moves[0].pay)return
- record.moves.push([index,a,-1])
+ record.moves.push([index,a,-1,route])
  modal.close()
  players.forEach(q=>q.trades=[])
  msg=moves.map(({x,k,action,pay},i)=>{
@@ -853,6 +938,11 @@ function finish(moves,owner,extra){
  moves.forEach(({x,action},i)=>{if(action===0||action===3)income(players[i],x)})
  if(extra)income(owner,extra)
  if(t%6===5&&lastPower()){
+  const bab=lastPower()
+  if(bab.i&&!commands?.[bab.i]){
+   const opts=options(bab,hands[bab.i][0])
+   return lastCard(opts[0]?0:opts[1]?1:2)
+  }
   const x=hands[0][0]
   waiting={last:true}
   if(!replaying){
@@ -868,7 +958,7 @@ function lastPower(){return players.find(p=>p.b&&p.id===4&&p.level>=2)}
 function lastCard(a){
  const p=lastPower(),x=hands[p.i][0],pay=options(p,x)[a]
  if(!pay)throw Error('Dernière carte invalide')
- record.moves.at(-1)[2]=a
+ if(!p.i)record.moves.at(-1)[2]=a
  p.gold-=pay[0]
  players.forEach(q=>{
   const amount=pay[q.i+1]
@@ -909,7 +999,7 @@ function help(){
  <details><summary>Commerce et plateau</summary>Vos ressources sont réutilisables à chaque tour. Le jeu achète au meilleur prix les ressources manquantes chez vos voisins directs. Une barre oblique indique un choix. Touchez une carte pour lire son effet ou une cité pour inspecter ses bâtiments.</details>
  <details><summary>Conflits militaires</summary>À la fin de chaque âge, comparez vos boucliers à ceux de chaque voisin. Une victoire rapporte 1, 3 puis 5 points selon l’âge. Une défaite coûte 1 point. Une égalité ne rapporte rien.</details>
  <details><summary>Science et victoire</summary>Additionnez les carrés des quantités de chaque symbole et 7 points par trio différent. Trois pièces valent un point. Le meilleur score gagne, puis la fortune départage les ex æquo.</details>
- <details><summary>Salons et bots</summary>Sur le serveur, partagez le lien du salon avant le lancement. Les places libres sont confiées aux bots qui jouent face A. Chaque tour attend les choix de tous les joueurs humains.</details>`)
+ <details><summary>Salons et bots</summary>Sur le serveur, partagez le lien du salon avant le lancement. Les invités doivent être prêts. Un bot prend les places libres ou remplace un absent après 60 secondes. À expiration du chrono, le serveur choisit une action autorisée. Chaque tour attend les choix de tous les joueurs humains.</details>`)
 }
 const backs=['sw-ui/src/jsMain/resources/images/cards/back/age1.png','sw-ui/src/jsMain/resources/images/cards/back/age2.png','sw-ui/src/jsMain/resources/images/cards/back/age3.png']
 function bury(p){
@@ -957,7 +1047,7 @@ function inspect(i){
 function look(i,j){
  const p=players[i],x=p.cards[j],n=p.cards.length
  viewer(p.n+' · Tour '+x.turn,`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div>
- <small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>
+ <small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}
  ${n>1?`<div class="paging"><button aria-label="Carte précédente" onclick="look(${i},${(j+n-1)%n})">←</button><span>${j+1} / ${n}</span><button aria-label="Carte suivante" onclick="look(${i},${(j+1)%n})">→</button></div>`:''}
  <button onclick="inspect(${i})">Voir la cité de ${p.n}</button></div></div>`)
 }
@@ -969,11 +1059,11 @@ function seat(i,animate){
   return cards.length?`<div class="stack">${cards.map(({x,j})=>`<button class="${marker(x.turn)}" title="${x.n} · ${effect(x.e)}" onclick="look(${i},${j})"><img src="${path}cards/${x.id}.png" alt="${x.n}"></button>`).join('')}</div>`:''
  }).join('')
  return `<div data-city="${p.id}" class="seat ${i?'':'home'}">
- <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'VOTRE DROITE':i===size-1?'VOTRE GAUCHE':''}</small>${p.n} · ${face}${remote?(p.human?' · J'+p.seat:' · IA'):''}</button><span>${stats(p)}</span></div>
+ <div class="identity"><button onclick="inspect(${i})"><small>${i===0?'VOUS':i===1?'VOTRE DROITE':i===size-1?'VOTRE GAUCHE':''}</small>${p.n} · ${face}${sign(p)}</button><span>${stats(p)}</span></div>
  <div class="layout"><button class="land" onclick="inspect(${i})"><img src="${board(p.id,face)}" alt="Voir ${p.n}">
  <span class="buried">${costs(p).map((_,k)=>`<span>${p.buried[k]?`<img class="${marker(p.buried[k])}" src="${backs[Math.floor((p.buried[k]-1)/6)]}" alt="Étape ${k+1}">`:''}</span>`).join('')}</span></button>
  <div><div class="rack">${piles||'<div class="empty">Aucun bâtiment</div>'}</div></div></div>
- ${supply(p)}<div class="move">${p.move||''}</div></div>`
+ ${supply(p)}<div class="markers">${markers(p)}</div><div class="move">${p.move||''}</div></div>`
 }
 function detail(p){return scores(p).map((x,i)=>['Civil','Merveille','Science','Conflits','Trésor','Commerce','Guildes'][i]+' '+x).join(' · ')}
 function caption(p,x){
@@ -982,14 +1072,45 @@ function caption(p,x){
  if(build)return '<em>'+(build[0]?build[0]+' ●':'Gratuit')+'</em>'
  return stage?'<b>Étape possible</b>':'Vente seule'
 }
+function missing(p,c){
+ if(!c)return ''
+ if(c==='1')return p.gold?'':'1 pièce'
+ let masks=new Set([0])
+ for(const r of groups(p)){
+  for(const m of [...masks])for(let i=0;i<c.length;i++)if(r.includes(c[i]))masks.add(m|1<<i)
+ }
+ return [...masks].map(m=>[...c].filter((_,j)=>!(m&(1<<j))).join('')).sort((a,b)=>a.length-b.length)[0]
+}
+function explain(p,c){
+ const m=missing(p,c)
+ return m?'<p>À obtenir · '+(m==='1 pièce'?m:resources(m))+'</p>':''
+}
+function chains(p,x){
+ const links=x.links.filter(Boolean)
+ const children=x.children||catalogue[x.id]?.children||[]
+ const name=id=>catalogue[id]?.n||id
+ return (links.length?'<p>Gratuit avec '+links.map(id=>name(id)+(p.cards.some(y=>y.id===id)?' ✓':'')).join(' ou ')+'</p>':'')+(children.length?'<p>Débloque · '+children.map(name).join(', ')+'</p>':'')
+}
+function prepare(k,a){
+ if(remote?.locked||waiting)return
+ const p=players[0],x=hands[0][k],plans=ways(p,x,a)
+ if(!plans.length)return
+ const fees=z=>near(p).filter(q=>z[q.i+1]).map(q=>z[q.i+1]+' → '+q.n).join(' · ')||(z[0]?'1 pièce à la banque':a===2?'Gain de 3 pièces':'Gratuit')
+ viewer('Confirmer le coup',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div>
+ <small>${['CONSTRUCTION','ÉTAPE DE MERVEILLE','VENTE','OLYMPIE'][a]}</small><h2>${x.n}</h2>
+ <p>${a===1?reward(p,p.level):a===2?'La carte sera défaussée.':effect(x.e)}</p>
+ ${plans.length>1?'<b>Choisissez le paiement</b>':''}
+ <div class="payments">${plans.map((z,j)=>`<label><input type="radio" name="route" value="${j}" ${j?'':'checked'}> ${fees(z)}</label>`).join('')}</div>
+ <button id="commitMove" onclick="this.disabled=true;play(${k},${a},Number(modal.querySelector('input:checked').value))">Valider mon coup</button><button onclick="choose(${k})">Modifier</button><button onclick="modal.close()">Annuler</button></div></div>`)
+}
 function choose(k){
  if(remote?.locked)return
  let p=players[0],x=hands[0][k],opts=options(p,x)
  let cost=z=>z?z[0]?z.slice(1).map((v,i)=>v?v+' → '+cities[i]:'').filter(Boolean).join(' · ')||'1 pièce à la banque':'Gratuit':'Indisponible'
- viewer('Votre main',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${p.cards.some(y=>x.links.includes(y.id))?'Chaînage gratuit':''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="play(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
+ viewer('Votre main',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div><small>CARTE ${color(x.e).toUpperCase()}</small><h2>${x.n}</h2><b>${effect(x.e)}</b><p>Coût · ${resources(x.c)}</p>${chains(p,x)}${p.cards.some(y=>x.links.includes(y.id))?'':explain(p,x.c)}${costs(p)[p.level]?'<small>ÉTAPE · '+resources(costs(p)[p.level])+'</small>'+explain(p,costs(p)[p.level]):''}${opts.slice(0,opts[3]?4:3).map((z,i)=>`<button class="act" ${z?'':'disabled'} onclick="prepare(${k},${i})">${['Construire','Merveille','Vendre','Olympie'][i]} <span>${i===2?'· +3 pièces':i===3?'Construction offerte':i===0&&p.cards.some(y=>y.id===x.id)?'Déjà construit':i===1&&p.level===costs(p).length?'Achevée':cost(z)}</span></button>`).join('')}</div></div>`)
 }
 const icon=(file,label)=>`<img src="${path+'tokens/'+file+'.png'}" title="${label}" alt="${label}">`
-const stats=p=>`<span class="metrics"><span>${icon('coin','Pièces')}${p.gold}</span><span>${icon('military/shield','Boucliers')}${shields(p)}</span><span title="Étapes construites">◆ ${p.level}/${costs(p).length}</span><span>${icon('laurel-blue','Points')}${total(p)}</span></span>`
+const stats=p=>`<span class="metrics"><span><span class="coinPile">${Array.from({length:Math.min(5,Math.max(1,Math.ceil(p.gold/3)))},(_,i)=>icon('coin','Pièces').replace('<img ', '<img style="--n:'+i+'" ')).join('')}</span>${p.gold}</span><span>${icon('military/shield','Boucliers')}${shields(p)}</span><span title="Étapes construites">◆ ${p.level}/${costs(p).length}</span><span>${icon('laurel-blue','Points')}${total(p)}</span></span>`
 const materials={B:'wood',P:'stone',A:'clay',M:'ore',V:'glass',Y:'papyrus',T:'loom'}
 function groups(p,trade=false){
  const list=production(p).trim().split(' ')
@@ -1135,16 +1256,128 @@ function render(animate=false){
  ${centerpiece()}
  <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
  <div class="neighbors" style="--span:${12/Math.max(1,size-3)};--smallspan:${size===4?12:6};--bottom:${2+Math.ceil((size-3)/2)}"><div class="chart"></div>${players.slice(1).reverse().map(({i})=>'<div style="'+position(i)+'" class="'+(i===1||i===size-1?'direct':'far')+'">'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
- <div class="centerline"><button onclick="tablePlan()">Plan</button><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Traits dorés · vos voisins'}</div>
+ <div class="centerline"><button onclick="tablePlan()">Plan</button><button onclick="piles()">Défausse · ${(remote?remote.pile:discard).length}</button><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Traits dorés · vos voisins'}</div>
  ${seat(0,animate)}
  </div>
- ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2><button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
- `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
+ ${end?`<div class="results"><nav><h2>Victoire · ${ranking.filter(q=>total(q)===total(ranking[0])&&q.gold===ranking[0].gold).map(q=>q.n).join(' et ')}</h2>${remote&&!remote.me?`<button onclick="sendRoom('rematch')">Revanche</button>`:''}<button onclick="lobby()">Rejouer</button></nav><ol>${ranking.map((q,i)=>`<li><button onclick="inspect(${q.i})"><b>${i+1}</b>${q.n}${q.i?'':' · Vous'}<span>${detail(q)}</span><strong>${total(q)} pts</strong></button></li>`).join('')}</ol></div>`:
+ `<nav><h2>Votre main</h2>${remote?`<b id="progress">${progress()}</b>${remote.canUndo?`<button onclick="sendRoom('undo',{turn:t})">Annuler mon choix</button>`:''}`:''}<span>${hands[0].length} cartes · ${remote?.locked?"En attente des autres joueurs":"Glissez ou touchez une carte"}</span></nav><main>${hands[0].map((x,k)=>`<button ${remote?.locked?"disabled":""} data-hand="${k}" class="${options(p,x)[0]?'ready':''}" style="--angle:${(k-(hands[0].length-1)/2)*3.1}deg;--arc:${(k-(hands[0].length-1)/2)**2*2}px" draggable="false" onclick="choose(${k})"><img src="${path}cards/${x.id}.png" alt="${x.n}">${x.n}<br>${caption(p,x)}</button>`).join('')}</main>`}
  <footer>${msg}</footer><nav><span id="save">${status}</span><button onclick="lobby()">Menu</button></nav>`
- if(animate&&t>0)animateTurn()
+ soundtrack();syncRoom()
+ if(animate&&t>0){animateTurn();turnEffects()}
  if(animate&&t>0&&t%6===0&&!remote?.bonus)recap()
 }
 // Salon réseau
+const soundFiles={age1:'audio/age1.mp3',age2:'audio/age2.mp3',age3:'audio/age3.mp3',coins:'audio/coins.mp3',battle:'audio/battle.mp3',card:'audio/card.mp3'}
+let music,track='',volume={music:0,fx:0.42}
+try{
+ const saved=JSON.parse(localStorage.getItem('sw-volume'))
+ for(const channel of ['music','fx'])if(Number.isFinite(saved?.[channel]))volume[channel]=Math.min(1,Math.max(0,saved[channel]))
+}catch{}
+function soundtrack(){
+ const next=!document.querySelector('.felt')||t>=18?'':'age'+(1+Math.floor(t/6))
+ if(track!==next){
+  music?.pause();track=next
+  music=next?new Audio(soundFiles[next]):null
+ }
+ if(!music)return
+ music.loop=true;music.volume=volume.music
+ if(!volume.music)music.pause()
+ else if(music.paused)music.play().catch(()=>{})
+}
+function fx(key){
+ if(!volume.fx)return
+ const clip=new Audio(soundFiles[key])
+ clip.volume=volume.fx
+ clip.play().catch(()=>{})
+}
+function mixer(){
+ show(`<small>AMBIANCE</small><h2>Son</h2>${['music','fx'].map(k=>`<label class="volume">${k==='music'?'Musique':'Bruitages'}<input type="range" min="0" max="100" value="${Math.round(volume[k]*100)}" oninput="adjust('${k}',this)" onchange="if('${k}'==='fx')fx('coins')"><output>${Math.round(volume[k]*100)} %</output></label>`).join('')}<p>La musique change à chaque âge. Les réglages sont conservés dans ce navigateur.</p>`)
+}
+function adjust(key,el){
+ volume[key]=Number(el.value)/100
+ el.nextElementSibling.textContent=el.value+' %'
+ try{localStorage.setItem('sw-volume',JSON.stringify(volume))}catch{}
+ soundtrack()
+}
+function piles(){
+ const list=remote?remote.pile:discard
+ show(`<small>DÉFAUSSE · ${list.length}</small><h2>Cartes écartées</h2><div class="zoom">${list.slice().reverse().map(x=>`<button onclick="discardCard(${list.indexOf(x)})"><img src="${path}cards/${x.id}.png" alt="">${x.n}</button>`).join('')||'Aucune carte défaussée.'}</div>`)
+}
+function discardCard(j){
+ const x=(remote?remote.pile:discard)[j]
+ viewer('Défausse',`<div class="cardView"><img src="${path}cards/${x.id}.png" alt="${x.n}"><div><h2>${x.n}</h2><p>${effect(x.e)}</p><button onclick="piles()">Retour à la défausse</button></div></div>`)
+}
+function markers(p){
+ return [6,12,18].filter(n=>n<=p.log.length).flatMap(n=>near(p).map(q=>{
+  const delta=duel(p.log[n-1].army,q.log[n-1].army,n)
+  return delta?`<span class="warToken ${delta<0?'negative':''}" title="Âge ${n/6} · ${q.n}">${signed(delta)}</span>`:''
+ })).join('')
+}
+function safe(s){
+ const node=document.createElement('span')
+ node.textContent=s
+ return node.innerHTML
+}
+function nickname(i){
+ const profile=remote.profiles[i]
+ const name=profile?.name||'Joueur '+(i+1)
+ const pic=profile?.avatar||''
+ const avatar=/^https:\/\/([a-z0-9-]+\.)*teamamour\.fr\//i.test(pic)?`<img alt="" referrerpolicy="no-referrer" src="${encodeURI(pic)}" onerror="this.remove()">`:''
+ return `<span class="person"><i>${safe(Array.from(name)[0])}${avatar}</i>${safe(name)}</span>`
+}
+function sign(p){
+ if(!remote)return ''
+ if(!p.human)return ' · IA'
+ const i=p.seat-1
+ return `<span class="signature" data-seat="${i}">${nickname(i)} ${remote.absent.includes(i)?' · Bot':''}<em>${p.played?' ✓':''}</em></span>`
+}
+function syncRoom(){
+ const panel=document.querySelector('#social')
+ panel.hidden=!remote
+ if(!remote){panel.querySelector('details').open=false;panel.querySelector('input').value='';return}
+ const history=panel.querySelector('.messages')
+ if(history.dataset.version!==remote.code+':'+remote.rev){
+  history.innerHTML=remote.chat.map(([n,v])=>`<p><b>${safe(n)}</b> ${safe(v)}</p>`).join('')||'Écrivez le premier message.'
+  history.dataset.version=remote.code+':'+remote.rev
+  history.scrollTop=history.scrollHeight
+ }
+ panel.querySelector('summary').textContent='Chat · '+remote.chat.length
+ const el=document.querySelector('#progress')
+ if(el)el.textContent=progress()
+ for(const q of remote.players||[]){
+  const old=table.querySelector('.signature[data-seat="'+(q.seat-1)+'"]')
+  if(old)old.outerHTML=sign(q)
+ }
+}
+function chatSubmit(form){
+ const text=form.elements.note.value.trim()
+ if(text&&remote){sendRoom('chat',{text});form.reset()}
+}
+let deadline=0
+function tickUI(){
+ const el=document.querySelector('#timer')
+ if(el)el.textContent=remote?.seconds&&!remote.done&&remote.t!==18?'◷ '+Math.max(0,Math.ceil((deadline-Date.now())/1000))+' s':''
+}
+setInterval(tickUI,500)
+function turnEffects(){
+ fx('card')
+ if(players.some(p=>p.trades?.length))setTimeout(()=>fx('coins'),240)
+ if(t%6===0)setTimeout(()=>fx('battle'),490)
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!overview)return
+ const rect=p=>document.querySelector('[data-city="'+p.id+'"] .land')?.getBoundingClientRect()
+ for(const p of players){
+  if(t>=18||t%6===0)break
+  const src=rect(p),dest=rect(near(p)[t>6&&t<12?1:0])
+  if(!src?.width||!dest?.width)continue
+  const back=new Image()
+  back.className='passing';back.src=backs[Math.floor(t/6)]
+  document.body.append(back)
+  const pos=(r,angle)=>({transform:`translate(${r.x+r.width/2-17}px,${r.y+r.height/2-24}px) rotate(${angle}deg)`})
+  const anim=back.animate([{...pos(src,-12),opacity:0},{...pos(src,0),opacity:1,offset:.12},{...pos(dest,8),opacity:1,offset:.88},{...pos(dest,12),opacity:0}],{duration:790,easing:'ease-in-out'})
+  anim.onfinish=anim.oncancel=()=>back.remove()
+ }
+}
+
 document.addEventListener('click',e=>{
  if(e.target.closest('button,dialog')||modal.open)return
  const zone=e.target.closest('.neighbors>.direct,.neighbors>.far,.home')
@@ -1179,7 +1412,7 @@ function endDrag(e){
   document.addEventListener('click',stop,{capture:true,once:true})
   setTimeout(()=>document.removeEventListener('click',stop,true),0)
  }
- if(d.actions[a]&&d.btn.isConnected&&d.turn===t&&!remote?.locked&&!modal.open)play(d.k,a)
+ if(d.actions[a]&&d.btn.isConnected&&d.turn===t&&!remote?.locked&&!modal.open)prepare(d.k,a)
 }
 document.addEventListener('pointerdown',e=>{
  const btn=e.target.closest('main button[data-hand]:enabled')
@@ -1227,7 +1460,7 @@ function onlineMenu(){
   area.textContent='Pour inviter des joueurs, ouvre la version serveur du jeu.'
   return
  }
- area.innerHTML=`<button onclick="sendRoom('create',{size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
+ area.innerHTML=`<label style="grid-column:1/-1">Temps par tour <select id="duration"><option value="0">Libre</option>${[30,60,90,120].map(v=>`<option value="${v}">${v} s</option>`).join('')}</select></label><button onclick="sendRoom('create',{seconds:Number(document.querySelector('#duration').value),size:Number(document.querySelector('#capacity').value)})">Créer un salon</button>
  <input id="invite" placeholder="Code du salon" aria-label="Code du salon" maxlength="10">
  <button onclick="sendRoom('join',{code:document.querySelector('#invite').value.trim()})">Rejoindre</button>`
 }
@@ -1238,7 +1471,7 @@ function exitRoom(){
  lobby()
 }
 async function sendRoom(cmd,data={}){
- if(busy){if(cmd!=='poll')setTimeout(()=>sendRoom(cmd,data),180);return}
+ if(busy){const code=remote?.code;if(cmd!=='poll')setTimeout(()=>{if(code===remote?.code)sendRoom(cmd,data)},180);return}
  busy=true
  clearTimeout(timer)
  try{
@@ -1250,14 +1483,17 @@ async function sendRoom(cmd,data={}){
   }
   const r=await res.json()
   if(cmd==='leave'){exitRoom();return}
+  deadline=Date.now()+1000*(r.deadline||0)
   if(cmd==='poll'&&(!remote||r.rev===remote.rev))return
   const prev=remote
   if(!prev)faceB=false
-  remote=r
+  remote=r;syncRoom();tickUI()
   size=r.size
   history.replaceState(null,'','#salon='+r.code)
+  if(cmd==='chat'&&prev&&prev.t===r.t&&prev.locked===r.locked&&prev.city===r.city)return
   if(cmd!=='poll')modal.close()
   if(!r.players){
+   if(prev?.t===18)modal.close()
    if(r.city!==undefined&&!r.ready&&prev?.city===r.city&&!prev.ready&&prev.rev!==-1)return
    return roomScreen()
   }
@@ -1267,7 +1503,7 @@ async function sendRoom(cmd,data={}){
    return
   }
   modal.close()
-  players=r.players;cities=players.map(p=>p.n);t=r.t
+  discard=r.pile;players=r.players;cities=players.map(p=>p.n);t=r.t
   hands=players.map((_,i)=>i?Array(r.hand.length).fill(null):r.hand)
   msg=players.map(q=>q.move?q.n+' · '+q.move:'').filter(Boolean).join(' / ')
   render(prev?.t!==undefined&&prev.t!==t)
@@ -1279,10 +1515,10 @@ async function sendRoom(cmd,data={}){
   }
  }catch(err){
   if(cmd==='poll'&&remote){document.querySelector('#age').textContent='Reconnexion…';remote.rev=-1}
-  else alert(err.message)
+  else {const btn=document.querySelector('#commitMove');if(btn)btn.disabled=false;alert(err.message)}
  }finally{
   busy=false
-  if(remote&&remote.t!==18)timer=setTimeout(()=>sendRoom('poll'),1600)
+  if(remote)timer=setTimeout(()=>sendRoom('poll'),1600)
  }
 }
 function progress(){return remote.count+' / '+remote.humans+' choix reçus'}
@@ -1297,8 +1533,9 @@ function roomScreen(){
  table.innerHTML=`<div class="room"><small>${r.me?'INVITÉ':'HÔTE'} · ${r.humans} / ${r.size} JOUEURS</small>
  <h2>Salon privé</h2><strong>${r.code}</strong><p>Partagez ce code ou le lien de la page.</p>
  <button onclick="navigator.clipboard.writeText(location.href).then(()=>this.textContent='Lien copié').catch(()=>prompt('Lien',location.href))">Copier le lien</button>
- <ul>${Array.from({length:size},(_,i)=>`<li class="${i===r.me?'mine':''}"><b>${i+1}</b>${i<r.humans?(i?'Joueur '+(i+1):'Hôte'):'Place libre'}<span>${i===r.me?'Vous':i<r.humans?'Dans le salon':'Bot au lancement'}</span></li>`).join('')}</ul>
- ${r.me?'En attente du lancement par l’hôte…':'<button class="gold" onclick="sendRoom(\'start\')">Lancer la partie</button>'}
+ <p>${r.seconds?r.seconds+' secondes par tour':'Temps libre'} · Bot après 60 s d’absence</p>
+ <ul>${Array.from({length:size},(_,i)=>`<li class="${i===r.me?'mine':''}"><b>${i+1}</b>${i<r.humans?nickname(i):'Place libre'}<span>${i<r.humans?(i===0?'Hôte':r.prepared[i]?'✓ Prêt':'En attente'):'Bot au lancement'}</span>${!r.me&&i>0&&i<r.humans?`<button onclick="if(confirm('Exclure ce joueur ?'))sendRoom('kick',{seat:${i},rev:${r.rev}})">Exclure</button>`:''}</li>`).join('')}</ul>
+ ${r.me?`<button class="gold" onclick="sendRoom('ready')">${r.prepared[r.me]?'Ne plus être prêt':'Je suis prêt'}</button>`:`<button class="gold" ${r.prepared.every(Boolean)?'':'disabled'} onclick="sendRoom('start')">Lancer la partie</button>`}
  <button onclick="sendRoom('leave')">${r.me?'Quitter':'Fermer le salon'}</button></div>`
 }
 lobby()

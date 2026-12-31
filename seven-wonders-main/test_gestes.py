@@ -33,6 +33,9 @@ with sync_playwright() as pw:
    if mobile:touch('Move',tx,ty);touch('End')
    else:p.mouse.move(tx,ty,steps=4);p.mouse.up()
    p.wait_for_timeout(120)
+   if valid:
+    assert p.evaluate("t")==before
+    p.click("#commitMove")
    print(mobile,a,valid,p.evaluate('[t,modal.open]'))
    assert p.evaluate('t')==before+int(valid) and not p.evaluate('modal.open')
   p.locator('main button').first.click()

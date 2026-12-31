@@ -27,7 +27,7 @@ def protect(response):
         "Cache-Control": "private, no-store",
         "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'",
+        "Content-Security-Policy": "default-src 'none'; connect-src 'self'; media-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://teamamour.fr https://*.teamamour.fr; frame-ancestors 'none'; base-uri 'none'",
     })
     return response
 
@@ -50,7 +50,7 @@ def game():
     except (jwt.InvalidTokenError, TypeError, ValueError, OverflowError):
         return '<a href="/login">Session invalide ou expirée. Se reconnecter</a>', 401
     if request.method == "POST":
-        return room_request(claims["sub"])
+        return room_request(claims["sub"], claims.get("preferred_username") or claims.get("name"), claims.get("picture") or claims.get("avatar"))
     return send_file("Seven-Wonders.html", conditional=False, etag=False)
 
 

@@ -8,6 +8,16 @@ function init(n,h,r){
  queued=Array(h).fill(null)
  start(r)
 }
+function phase(){
+ return chosen.includes(null)?'face':t===18?'done':waiting?(waiting.last?'last':'discard'):'move'
+}
+function resolve(){
+ if(!queued.includes(null)){
+  commands=queued
+  play(...commands[0])
+  queued=Array(humans).fill(null)
+ }
+}
 function act(i,cmd,data){
  if(cmd==='face'){
   if(chosen[i]!==null||typeof data.b!=='boolean')return false
@@ -26,21 +36,45 @@ function act(i,cmd,data){
   }
   return true
  }
- if(cmd!=='move'||queued[i]||!Number.isInteger(data.k)||!Number.isInteger(data.a))return false
+ if(cmd==='undo'&&queued[i]){queued[i]=null;return true}
+ const route=data.route??0
+ if(cmd!=='move'||queued[i]||!Number.isInteger(data.k)||!Number.isInteger(data.a)||!Number.isInteger(route))return false
  const x=hands[i][data.k]
- if(!x||!options(players[i],x)[data.a])return false
- queued[i]=[data.k,data.a]
- if(!queued.includes(null)){
-  commands=queued
-  play(...commands[0])
-  queued=Array(humans).fill(null)
- }
+ if(!x||!ways(players[i],x,data.a)[route])return false
+ queued[i]=[data.k,data.a,route]
+ resolve()
  return true
+}
+function automate(indices){
+ const phaseBefore=phase(),before=t
+ for(const i of JSON.parse(indices)){
+  if(t!==before||phase()!==phaseBefore)break
+  if(phaseBefore==='face')act(i,'face',{b:players[i].b})
+  if(phaseBefore==='last'||phaseBefore==='discard'){
+   act(i,'bonus',{turn:t,k:phaseBefore==='last'?2:0})
+  }
+  if(phaseBefore==='move'&&!queued[i]){
+   const k=Math.floor(random()*hands[i].length),opts=options(players[i],hands[i][k])
+   act(i,'move',{turn:t,k,a:opts[1]&&random()<.3?1:opts[0]?0:opts[1]?1:2})
+  }
+ }
 }
 function view(i){
  if(chosen.includes(null))return {city:players[i].id,faceB:players[i].b,ready:chosen[i]!==null,count:chosen.filter(x=>x!==null).length}
  const order=players.map((_,j)=>(i+j)%size)
  const bonus=waiting?.last?lastPower().i===i?'last':null:waiting?.owner.i===i?waiting.choices:null
- return {t,players:order.map((k,j)=>({...players[k],i:j,seat:k+1,human:k<humans})),
- hand:hands[i],bonus,locked:!!waiting||!!queued[i],count:queued.filter(Boolean).length}
+ return {t,players:order.map((k,j)=>({...players[k],i:j,seat:k+1,human:k<humans,played:!!queued[k]||!!waiting})),
+ hand:hands[i],pile:discard,bonus,canUndo:!!queued[i]&&!waiting,locked:!!waiting||!!queued[i],count:queued.filter(Boolean).length}
 }
+function checkpoint(){
+ const pending=waiting&&!waiting.last?{i:waiting.owner.i,ids:waiting.choices.map(x=>discard.indexOf(x)),moves:waiting.moves}:waiting
+ return JSON.stringify({humans,chosen,queued,commands,players,hands,seed,record,t,msg,cities,size,discard,pending})
+}
+function restore(raw){
+ const state=JSON.parse(raw)
+ ;({humans,chosen,queued,commands,players,hands,seed,record,t,msg,cities,size,discard}=state)
+ replaying=true
+ const w=state.pending
+ waiting=w&&!w.last?{owner:players[w.i],choices:w.ids.map(j=>discard[j]),moves:w.moves}:w
+}
+function clockKey(){return t+'-'+phase()}

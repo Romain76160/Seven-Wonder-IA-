@@ -19,6 +19,8 @@ html=html.replace("path+'wonders/'+boards[id]+face+'.png'", "images[boards[id]+f
 for name in ['backgrounds/zeus-temple.jpg']:
     html=html.replace('sw-ui/src/jsMain/resources/images/'+name,uri(assets/name)).replace('${path}'+name,uri(assets/name))
 html=html.replace('<script>','<script>const images='+json.dumps(images)+';\n').replace('${path}cards/${x.id}.png','${images[x.id]}')
+for clip in (root/'audio').glob('*.mp3'):
+    html=html.replace('audio/'+clip.name, 'data:audio/mpeg;base64,'+base64.b64encode(clip.read_bytes()).decode())
 Path('Seven-Wonders.html').write_text(html)
 source=(root/'jeu.html').read_text().split('<script>')[1].split('// Salon réseau')[0]
 (root/'web/engine.js').write_text((root/'web/server.js').read_text()+'\n'+source)

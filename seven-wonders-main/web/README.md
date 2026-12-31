@@ -24,8 +24,8 @@ python local.py
 
 Ouvrir http://127.0.0.1:8081 dans des profils de navigateur distincts. Ce serveur de test sans SSO écoute uniquement en local. Pour jouer depuis plusieurs appareils, utiliser Docker derrière HTTPS avec le SSO et des comptes distincts. Le proxy doit transmettre les requêtes GET / et POST /salon.
 
-L’hôte choisit la capacité totale et crée le salon. Les invités suivent le lien ou saisissent le code. L’hôte lance la partie, les places libres passent aux bots. Les mains sont privées. Chaque tour attend tous les humains. Une déconnexion ne remplace pas un humain par un bot. Pour reprendre, ouvrir le même lien avec le même compte ou le même profil local.
+L’hôte choisit de 3 à 7 places et un délai par tour de 30, 60, 90 ou 120 secondes, ou sans limite. Les invités confirment leur présence. L’hôte peut exclure un invité avant le départ. Les bots prennent les places libres. Un choix reste annulable avant résolution. Le salon conserve les 50 derniers messages.
 
-Les salons résident dans un processus Gunicorn unique. Ne pas multiplier les processus ou les réplicas. Un redémarrage ou deux heures sans requête suppriment la partie. Le stockage de la partie solo reste séparé.
+Après 60 secondes d’absence, un bot joue à la place du joueur jusqu’à son retour. Les délais sont traités à chaque requête du salon. Sans navigateur connecté, la partie attend la prochaine requête.
 
-Depuis le dépôt, régénérer le HTML et engine.js avec `python3 ../portable.py` avant la construction ou les tests. Lancer `python -m unittest test_rooms test_sso`.
+Garder un seul processus Gunicorn et une seule instance. Docker conserve les salons dans le volume parties monté sur /data. Les salons expirent après 24 h d’inactivité. Protéger ce volume qui contient les identifiants, les messages et les mains privées. Le serveur local de test utilise la mémoire par défaut.

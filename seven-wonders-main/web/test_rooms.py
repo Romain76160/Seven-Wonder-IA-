@@ -25,6 +25,7 @@ class Salon(unittest.TestCase):
             for i in range(1, humans):
                 self.call(i, "join")
             self.call(1, "start", 403)
+            for j in range(1, humans): self.call(j, "ready")
             self.call(0, "start")
             self.call(7, "join", 409)
             for i in range(humans):
@@ -42,10 +43,12 @@ class Salon(unittest.TestCase):
                 self.assertEqual(view["t"], turn+1)
                 self.assertTrue(all(isinstance(p['gold'], int) for p in view['players']))
             self.assertEqual(self.call(1, "join")["t"], 18)
+            self.assertEqual(self.call(0, "rematch")["prepared"], [True] + [False]*(humans-1))
 
     def test_public_log(self):
         self.code = self.call(0, "create", size=3)["code"]
         self.call(1, "join")
+        self.call(1, "ready")
         self.call(0, "start")
         self.call(0, "face", b=False)
         self.call(1, "face", b=False)
@@ -56,3 +59,23 @@ class Salon(unittest.TestCase):
         self.assertEqual(entry["move"], "Vente · +3 pièces")
         self.assertEqual(set(entry), {"move", "gold", "army", "score", "war"})
         self.assertEqual(self.call(0, "join")["players"][0]["log"], [entry])
+
+    def test_lobby_and_timer(self):
+        self.code = self.call(0, "create", size=7, seconds=30)["code"]
+        info = self.call(2, "join")
+        self.call(0, "kick", seat=1, rev=info["rev"])
+        self.call(1, "join")
+        self.call(0, "start", 409)
+        self.assertEqual(self.call(1, "chat", text="Salut")["chat"][-1][1], "Salut")
+        self.call(1, "ready")
+        self.call(0, "start")
+        for i in range(2):
+            self.call(i, "face", b=False)
+        self.call(0, "move", turn=0, k=0, a=2)
+        self.call(0, "undo", turn=0)
+        self.call(0, "move", turn=0, k=1, a=2)
+        rooms[self.code]["since"] -= 31
+        self.assertEqual(self.call(0, "poll")["t"], 1)
+        rooms[self.code]["presence"][1] -= 61
+        self.assertEqual(self.call(0, "move", turn=1, k=0, a=2)["t"], 2)
+        self.assertEqual(self.call(1, "poll")["absent"], [])

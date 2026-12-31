@@ -24,3 +24,7 @@ Après toute modification du catalogue, lancer `python3 tools/check_assets.py` d
 Pour ajouter une illustration, placer le fichier dans assets/images et ajouter les champs file (chemin relatif à assets), source et licence à l’entrée correspondante. Vérifier les droits de diffusion avant publication. Réserver assets/local aux fichiers de travail exclus de Git.
 
 Ce premier lot contient uniquement des symboles génériques pour l’interface.
+
+Les réglages audio séparent musique et effets. La musique est coupée au premier lancement. Chaque âge a sa piste.
+
+Dans un salon, chaque invité doit se déclarer prêt. Tu peux annuler ton choix tant que le tour reste en attente. L’hôte peut régler le chrono et proposer une revanche. Voir les [instructions Docker et sauvegardes](seven-wonders-main/web/README.md).

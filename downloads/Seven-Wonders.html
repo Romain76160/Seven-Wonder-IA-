@@ -550,6 +550,46 @@ dialog .collection button:is(:hover,[aria-pressed=true]){background:#e8bc78;colo
 .exhibits .specimen{background-color:#0a1c24}
 .collection .exhibits button{padding:6px;min-width:0}
 .collection .exhibits button:focus-visible{outline:2px solid #ffdc80}
+/* Projets communs au centre du tapis, y compris en vue compacte. */
+.felt .edifices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:4px clamp(4px,1vw,14px);width:min(100%,416px);margin:0 auto;text-align:center;padding:6px 0}
+.all .edifices:after{content:none}
+.edifices .edifice{min-width:0;display:grid;justify-items:center;gap:3px;padding:3px 0;border:0;background:none;color:#f8e6c6;font:13px Georgia}
+.edifice .ed-age{font:700 10px system-ui;letter-spacing:1.6px;color:#c1d1c1}
+.edifice .specimen{position:relative;width:min(78%,76px);margin:2px 0 0;border-radius:5px;box-shadow:0 0 0 1px #e4c5838f,0 4px 9px #0009;background-color:#153830}
+.edifice[aria-current] .specimen{box-shadow:0 0 0 2px #ffdf87,0 0 0 4px #614321,0 0 18px #ffbc4c8c}
+.edifice[aria-current] .ed-age,.edifice[aria-current] .ed-name{color:#ffdc81}
+.edifice[aria-current] .ed-age:before{content:'◆ ';font-size:9px}
+.edifice[data-phase="future"] .specimen{filter:saturate(.6) brightness(.77)}
+.edifice[data-phase="failed"] .specimen{filter:grayscale(.9) brightness(.75)}
+.edifice:hover .specimen,.edifice:focus-visible .specimen{filter:none;outline:2px solid #fff3bc;outline-offset:3px}
+.edifice:focus-visible{outline:1px dotted #ffe5ad;outline-offset:2px}
+.edifice .ed-name{max-width:100%;line-height:1.1;overflow-wrap:anywhere}
+.edifice .ed-info{font:600 11px system-ui;color:#d9e8dd}
+.edifice[data-phase="built"] .ed-info{color:#9eebaf}
+.edifice .ed-chips{display:flex;justify-content:center;gap:2px;align-items:center;margin:-9px auto 0;z-index:1;min-height:17px}
+.ed-chips i{box-sizing:border-box;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid #b5a06e;background:#102821;box-shadow:0 2px 3px #0009;color:white;font:700 10px system-ui}
+.edifice .ed-chips:has(i:nth-child(6)) i+i{margin-left:-3px}
+.ed-chips i[data-seat]{background:var(--chip);border-color:#ffdc8d;text-shadow:0 1px 2px #000;box-shadow:inset 0 0 0 1px #0004,0 2px 3px #000a}
+.edifices .ed-progress{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font:600 11px system-ui;color:#d4e5d6}
+.ed-progress .pips{margin:0}
+.ed-progress .pips i{width:6px;height:6px}
+.ed-participants{display:flex;flex-wrap:wrap;gap:5px 10px;justify-content:center}
+.ed-participants>span{display:inline-flex;align-items:center;gap:4px}
+.ed-participants .ed-chips{display:inline-flex}
+@media(max-width:500px){
+ .felt .edifices{gap:4px;padding:7px 0}
+ .edifice .specimen{width:min(78%,66px)}
+ .edifice .ed-name{font-size:12px}
+ .edifice .ed-info{font-size:10px}
+ .edifice .ed-chips{gap:1px}
+ .ed-chips i{width:13px;height:13px;font-size:9px}
+ .edifice .ed-age{letter-spacing:1px}
+ .felt:has(.edifices) .centerline{flex-wrap:wrap}
+}
+@media(min-width:761px) and (max-width:900px){
+ .felt:has(.edifices)~main{padding-inline:22px;gap:8px}
+ .felt:has(.edifices)~main button[data-hand]{min-width:0;overflow-wrap:anywhere}
+}
 </style>
 <header><h1>VII · Seven Wonders</h1><span id="age"></span><span id="timer"></span><button onclick="mixer()">Son</button><button onclick="help()">Règles</button></header>
 <div id="social" hidden><details><summary>Chat</summary><div class="messages"></div><form onsubmit="chatSubmit(this);return false"><input name="note" maxlength="240" placeholder="Message au salon" required><button>Envoyer</button></form></details></div><div id="table"></div><dialog id="modal"></dialog>
@@ -1436,26 +1476,59 @@ function leaderLine(p){
  return list+(p.joined.concat(p.tokens).length?'<p>Participation · '+p.joined.concat(p.tokens).map(j=>collections[1].names[j]).join(', ')+'</p>':'')+(p.debt?'<p>Dette · −'+p.debt+' pts</p>':'')
 }
 function expansionPanel(){
- if(!ext)return ''
- const j=project(),chosen=ext.step.startsWith('draft')?ext.reserve[0]:[]
- return `<nav class="xpbar">${ext.mask&1?`<button onclick="showLeaders()">Leaders · ${players[0].leaders.length} recrutés</button>`:''}
- ${chosen.length?'Gardés · '+chosen.map(x=>x.n).join(', '):''}
- ${ext.mask&2?`<button onclick="projectsView()">${j==null?'Édifice':collections[1].names[j]+' · '+(participants(j).length>=threshold()?'Construit':participants(j).length+'/'+threshold()+' · '+projectCosts[j]+' pièces')}</button>`:''}</nav>`
+ if(!(ext?.mask&1))return ''
+ const chosen=ext.step.startsWith('draft')?ext.reserve[0]:[]
+ return `<nav class="xpbar"><button onclick="showLeaders()">Leaders · ${players[0].leaders.length} recrutés</button>
+ ${chosen.length?'Gardés · '+chosen.map(x=>x.n).join(', '):''}</nav>`
 }
 function showLeaders(){
  const pending=!ext.step&&t<18?ext.reserve[0]:[]
  viewer('Leaders',`<div class="collection">${pending.length?'<h3>Votre réserve privée</h3>'+pending.map(x=>`<p>${x.n} · ${leaderInfo[x.leader]}</p>`).join(''):''}
  ${players.map(p=>`<h3>${p.n}</h3>${leaderLine(p)||'Aucun recrutement'}`).join('')}</div>`)
 }
-function projectsView(){
+function projectMembers(j){
+ return participants(j).sort((a,b)=>(a.seat??a.i+1)-(b.seat??b.i+1))
+}
+function projectChip(p){
+ if(!p)return '<i aria-hidden="true"></i>'
+ // En salon, le numéro du siège reste identique pour tous les écrans.
+ const seat=p.seat??p.i+1
+ const color=['#9c3927','#175d90','#497430','#71438f','#946019','#186866','#85405a'][seat-1]
+ return `<i data-seat="${seat}" title="J${seat} · ${p.n}" style="--chip:${color}">${seat}</i>`
+}
+function projectCenter(){
+ const needed=threshold()
+ const cards=ext.projects.map((j,i)=>{
+  const members=projectMembers(j),done=members.length>=needed,active=t<18&&j===project()
+  const phase=done?'built':t>=(i+1)*6?'failed':active?'open':'future'
+  const state=done?'✓ Construit':phase==='failed'?'Échec':projectCosts[j]+(projectCosts[j]===1?' pièce':' pièces')
+  const name=collections[1].names[j],age='Âge '+['I','II','III'][i]
+  const summary=age+(active?' en cours':'')+' · '+name+' · '+state+' · '+members.length+'/'+needed
+  const names=members.map(p=>p.n).join(', ')
+  return `<button class="edifice" data-phase="${phase}" ${active?'aria-current="step"':''} onclick="projectsView(${i})"
+    title="${summary}${names?' · '+names:''}" aria-label="${summary}${names?' · '+names:''} · Voir les détails">
+    <span class="ed-age">${age}</span>${collectible(1,j,done)}
+    <span class="ed-chips">${Array.from({length:Math.max(needed,members.length)},(_,k)=>projectChip(members[k])).join('')}</span>
+    <span class="ed-name">${name}</span><span class="ed-info">${state} · ${members.length}/${needed}</span>
+   </button>`
+ }).join('')
+ const turn=t<18?`<span>${hands[0].length} carte${hands[0].length===1?'':'s'}</span>
+ <span class="pips" aria-hidden="true">${Array.from({length:6},(_,i)=>`<i class="${i<=t%6?'done':''}"></i>`).join('')}</span>
+ <span>Tour ${t%6+1}/6 · ${t>=6&&t<12?'Vers la droite →':'← Vers la gauche'}</span>`:'Fin de partie'
+ return `<div class="medallion edifices" role="group" aria-label="Édifices des trois âges">${cards}<div class="ed-progress">${turn}</div></div>`
+}
+function projectsView(selected){
  viewer('Édifice',`<div class="collection"><p>Lors de la construction d’une étape de merveille, choisissez le paiement avec participation. Un projet inachevé pénalise les non-participants avant les conflits. En cas de paiement impossible, une dette remplace la pénalité.</p>
  <div class="exhibits projects">${ext.projects.map((j,i)=>{
-  const members=participants(j),done=members.length>=threshold(),cost=penalties[j]
-  return `<div><h3>Âge ${i+1} · ${collections[1].names[j]}</h3>${collectible(1,j,done)}
-  <strong>${done?'Construit':t>=(i+1)*6?'Échec':projectCosts[j]+' pièces'} · ${members.length}/${threshold()}</strong>
-  <p>${members.map(p=>p.n).join(', ')||'Aucune participation'}</p><p>✓ ${gains[j]}</p>
+  const members=projectMembers(j),done=members.length>=threshold(),cost=penalties[j]
+  return `<div data-project="${i}"><h3>Âge ${i+1} · ${collections[1].names[j]}</h3>${collectible(1,j,done)}
+  <strong>${done?'Construit':t>=(i+1)*6?'Échec':projectCosts[j]+(projectCosts[j]===1?' pièce':' pièces')} · ${members.length}/${threshold()}</strong>
+  <p class="ed-participants">${members.map(p=>`<span><span class="ed-chips">${projectChip(p)}</span>${p.n}${p.i===0?' (vous)':''}</span>`).join('')||'Aucune participation'}</p>
+  ${players.filter(p=>p.tokens?.includes(j)).map(p=>`<p>Jeton bonus · ${p.n}</p>`).join('')}<p>✓ ${gains[j]}</p>
   <p>✕ Perte de ${typeof cost==='number'?cost+' pièces':cost==='victoires'?'2 victoires':'1 carte '+cost} ou dette de ${[2,3,5][i]} pts</p></div>`
  }).join('')}</div></div>`)
+ const tile=modal.querySelector('[data-project="'+selected+'"]')
+ if(tile){tile.style.borderColor='#ffda78';tile.scrollIntoView({block:'nearest'})}
 }
 function leaderChoice(k,x,opts){
  const draft=ext.step!=='hire'
@@ -1657,9 +1730,10 @@ function render(animate=false){
  age.innerHTML=end?'Partie terminée':`<small>ÂGE ${['I','II','III'][Math.floor(t/6)]}</small>　 Tour ${t%6+1} / 6　 ${t>=6&&t<12?'→':'←'}`
  let ranking=players.slice().sort((x,y)=>total(y)-total(x)||y.gold-x.gold)
  table.innerHTML=`<div class="felt ${overview?'all':''} ${compact?'compact':''}">
- ${centerpiece()}
+ ${ext?.mask&2?'':centerpiece()}
  <div class="others">${players.slice(2,-1).map(q=>`<button onclick="inspect(${q.i})"><img src="${board(q.id,q.b?'B':'A')}" alt=""><span><b>${q.n}</b>${remote?(q.human?' · J'+q.seat:' · IA'):''} ⚔ ${shields(q)} · ★ ${total(q)}</span></button>`).join('')}</div>
  <div class="neighbors" style="--span:${12/Math.max(1,size-3)};--smallspan:${size===4?12:6};--bottom:${2+Math.ceil((size-3)/2)}"><div class="chart"></div>${players.slice(1).reverse().map(({i})=>'<div style="'+position(i)+'" class="'+(i===1||i===size-1?'direct':'far')+'">'+(end?'':`<div class="fan" aria-label="${hands[i].length} cartes cachées">${hands[i].map((_,j)=>`<button disabled style="--angle:${(j-(hands[i].length-1)/2)*6}deg"><img src="${backs[Math.floor(t/6)]}" alt=""></button>`).join('')}</div>`)+seat(i,animate)+'</div>').join('')}</div>
+ ${ext?.mask&2?projectCenter():''}
  <div class="centerline"><button onclick="tablePlan()">Plan</button><button onclick="piles()">Défausse · ${(remote?remote.pile:discard).length}</button><button onclick="standings()">Classement · ${size} cités</button>${t?`<button onclick="journal()">Journal · ${t}/18</button>`:'Traits dorés · vos voisins'}</div>
  ${seat(0,animate)}
  </div>
@@ -2109,7 +2183,10 @@ try{
  const pref=localStorage.getItem('seven.edition')
  selectedEdition=pref==='4'||(!pref&&legacy&&(legacy.version||3)<5)?4:5
 }catch{}
-lobby()
-drawLocalArt().then(()=>{if(!remote&&document.querySelector('#choices'))document.querySelectorAll('#choices img').forEach((el,i)=>el.src=board(i))}).catch(console.error)
-if(location.host&&/^#salon=[0-9A-F]{10}$/.test(location.hash))sendRoom('join',{code:location.hash.slice(7)})
+// Attendre les planches des extensions avant un tirage ou une arrivée par lien.
+table.textContent='Chargement des illustrations…'
+drawLocalArt().catch(console.error).finally(()=>{
+ lobby()
+ if(location.host&&/^#salon=[0-9A-F]{10}$/.test(location.hash))sendRoom('join',{code:location.hash.slice(7)})
+})
 </script></html>
